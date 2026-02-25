@@ -1,10 +1,36 @@
+import { useEffect } from 'react';
 import type { ChannelResponse } from '../api/channel';
+import { useSocketStore } from '../store/socketStore';
+import { useMessageStore, type Message } from '../store/messageStore';
+import MessageList from './MessageList';
+import MessageInput from './MessageInput';
 
 interface MainContentProps {
   activeChannel: ChannelResponse | null;
 }
 
 export default function MainContent({ activeChannel }: MainContentProps) {
+  useEffect(() => {
+    const socket = useSocketStore.getState().socket;
+    if (!socket || !activeChannel) return;
+
+    const handler = (msg: Message) => {
+      useMessageStore.getState().addMessage(msg);
+      useMessageStore.getState().setSendError(null);
+    };
+
+    socket.on('message:new', handler);
+    return () => {
+      socket.off('message:new', handler);
+    };
+  }, [activeChannel?.id]);
+
+  const handleSend = (content: string) => {
+    const socket = useSocketStore.getState().socket;
+    if (!socket || !activeChannel) return;
+    socket.emit('message:send', { channelId: activeChannel.id, content });
+  };
+
   return (
     <main
       style={{
@@ -38,32 +64,13 @@ export default function MainContent({ activeChannel }: MainContentProps) {
         )}
       </div>
 
-      <div
-        role="log"
-        aria-live="polite"
-        style={{ flex: 1, overflowY: 'auto' }}
-      />
+      <MessageList channelId={activeChannel?.id ?? ''} />
 
-      <div
-        style={{
-          borderTop: '1px solid var(--color-neutral-200)',
-          padding: 'var(--space-3)',
-        }}
-      >
-        <textarea
-          placeholder={`Message #${activeChannel?.name ?? ''}`}
-          style={{
-            width: '100%',
-            minHeight: '40px',
-            fontSize: 'var(--text-base)',
-            border: '1px solid var(--color-neutral-200)',
-            borderRadius: 'var(--radius-sm)',
-            padding: 'var(--space-2)',
-            resize: 'none',
-            boxSizing: 'border-box',
-          }}
-        />
-      </div>
+      <MessageInput
+        channelName={activeChannel?.name ?? ''}
+        onSend={handleSend}
+        sendError={useMessageStore.getState().sendError}
+      />
     </main>
   );
 }
