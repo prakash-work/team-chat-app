@@ -1,11 +1,21 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { AuthenticationError } from '../lib/errors.js';
 
 declare global {
   namespace Express {
     interface Request {
       user?: { userId: string };
     }
+  }
+}
+
+export function verifyAccessToken(token: string): { userId: string } {
+  try {
+    const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET!) as jwt.JwtPayload;
+    return { userId: payload.userId };
+  } catch {
+    throw new AuthenticationError('Authentication required');
   }
 }
 
@@ -17,8 +27,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET!) as jwt.JwtPayload;
-    req.user = { userId: payload.userId };
+    const { userId } = verifyAccessToken(token);
+    req.user = { userId };
     next();
   } catch {
     res.status(401).json({ error: { message: 'Authentication required' } });

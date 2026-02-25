@@ -4,6 +4,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { registerSchema, loginSchema } from './auth.validation.js';
 import { register, login } from './auth.service.js';
+import { verifyAccessToken } from './auth.middleware.js';
+import { AuthenticationError } from '../lib/errors.js';
 import { testPrisma, resetDb } from '../test-helpers.js';
 import app from '../app.js';
 
@@ -639,5 +641,22 @@ describe('Registration API Endpoint', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.user.isAdmin).toBeUndefined();
+  });
+});
+
+describe('verifyAccessToken', () => {
+  test('returns userId for a valid token', () => {
+    const token = jwt.sign({ userId: 'user-123', jti: 'test-jti' }, process.env.JWT_ACCESS_SECRET!);
+    const result = verifyAccessToken(token);
+    expect(result).toEqual({ userId: 'user-123' });
+  });
+
+  test('throws AuthenticationError for an expired token', () => {
+    const expiredToken = jwt.sign(
+      { userId: 'user-123', jti: 'test-jti' },
+      process.env.JWT_ACCESS_SECRET!,
+      { expiresIn: '0s' }
+    );
+    expect(() => verifyAccessToken(expiredToken)).toThrow(AuthenticationError);
   });
 });
