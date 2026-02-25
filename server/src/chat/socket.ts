@@ -1,6 +1,7 @@
 import http from 'http';
 import { Server } from 'socket.io';
 import { verifyAccessToken } from '../auth/auth.middleware.js';
+import { createMessage } from './message.service.js';
 
 export function initSocketServer(httpServer: http.Server): Server {
   const io = new Server(httpServer, { cors: { origin: false } });
@@ -30,6 +31,18 @@ export function initSocketServer(httpServer: http.Server): Server {
 
     socket.on('channel:leave', ({ channelId }) => {
       socket.leave(`channel:${channelId}`);
+    });
+
+    socket.on('message:send', async ({ channelId, content }) => {
+      const authorId = socket.data.userId;
+      const message = await createMessage({ channelId, authorId, content });
+      io.to(`channel:${channelId}`).emit('message:new', {
+        id: message.id,
+        channelId: message.channelId,
+        content: message.content,
+        createdAt: message.createdAt,
+        author: message.author,
+      });
     });
   });
 

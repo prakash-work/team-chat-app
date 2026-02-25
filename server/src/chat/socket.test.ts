@@ -273,4 +273,44 @@ describe('message:send', () => {
   afterAll(async () => {
     await resetDb();
   });
+
+  test('message:send persists message to the database', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'msg-persist@test.com', password: 'password123', displayName: 'Persist User' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+    const userId = registerRes.body.user.id;
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Persist Team' });
+    const channelId = teamRes.body.defaultChannel.id;
+
+    const client = await connectClient(port, accessToken);
+
+    try {
+      client.emit('channel:join', { channelId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const msgNewPromise = waitForEvent(client, 'message:new', 3000);
+      client.emit('message:send', { channelId, content: 'Hello world' });
+      await msgNewPromise;
+
+      const message = await testPrisma.message.findFirst({ where: { channelId } });
+      expect(message).not.toBeNull();
+      expect(message!.content).toBe('Hello world');
+      expect(message!.channelId).toBe(channelId);
+      expect(message!.authorId).toBe(userId);
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
 });
