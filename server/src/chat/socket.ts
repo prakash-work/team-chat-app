@@ -23,5 +23,15 @@ export function initSocketServer(httpServer: http.Server): Server {
     }
   });
 
+  io.on('connection', (socket) => {
+    socket.on('channel:join', ({ channelId }) => {
+      socket.join(`channel:${channelId}`);
+    });
+
+    socket.on('channel:leave', ({ channelId }) => {
+      socket.leave(`channel:${channelId}`);
+    });
+  });
+
   return io;
 }

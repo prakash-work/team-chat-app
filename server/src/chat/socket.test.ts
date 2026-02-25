@@ -1,6 +1,6 @@
-import { describe, test, expect, afterAll } from 'vitest';
+import { describe, test, expect, beforeEach, afterAll } from 'vitest';
 import http from 'http';
-import { io as ioc } from 'socket.io-client';
+import { io as ioc, Socket } from 'socket.io-client';
 import { Server } from 'socket.io';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -28,6 +28,38 @@ function closeServer(httpServer: http.Server, io: Server): Promise<void> {
     io.close(() => {
       httpServer.close(() => resolve());
     });
+  });
+}
+
+function waitForEvent<T>(client: Socket, event: string, timeout = 2000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timeout waiting for '${event}'`)), timeout);
+    client.once(event, (data: T) => {
+      clearTimeout(timer);
+      resolve(data);
+    });
+  });
+}
+
+function noEventReceived(client: Socket, event: string, timeout = 300): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(), timeout);
+    client.once(event, () => {
+      clearTimeout(timer);
+      reject(new Error(`Unexpectedly received event '${event}'`));
+    });
+  });
+}
+
+function connectClient(port: number, token: string): Promise<Socket> {
+  return new Promise((resolve, reject) => {
+    const client = ioc(`http://localhost:${port}`, {
+      autoConnect: false,
+      extraHeaders: { cookie: `accessToken=${token}` },
+    });
+    client.on('connect', () => resolve(client));
+    client.on('connect_error', reject);
+    client.connect();
   });
 }
 
@@ -179,5 +211,66 @@ describe('Socket.IO server', () => {
       client.disconnect();
       await closeServer(httpServer, io);
     }
+  });
+});
+
+describe('channel:join / channel:leave', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test('channel:join adds the socket to the channel room', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const token = makeToken('user-join-test');
+    const clientA = await connectClient(port, token);
+    const clientB = await connectClient(port, makeToken('user-b'));
+
+    try {
+      clientA.emit('channel:join', { channelId: 'room-test-channel' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const pingPromise = waitForEvent<{ ok: boolean }>(clientA, 'test:ping');
+      const noPingPromise = noEventReceived(clientB, 'test:ping');
+
+      io.to('channel:room-test-channel').emit('test:ping', { ok: true });
+
+      const ping = await pingPromise;
+      expect(ping.ok).toBe(true);
+      await noPingPromise;
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('channel:leave removes the socket from the channel room', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const clientA = await connectClient(port, makeToken('user-leave-test'));
+
+    try {
+      clientA.emit('channel:join', { channelId: 'leave-test' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      clientA.emit('channel:leave', { channelId: 'leave-test' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const noPingPromise = noEventReceived(clientA, 'test:ping');
+      io.to('channel:leave-test').emit('test:ping', { ok: true });
+      await noPingPromise;
+    } finally {
+      clientA.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+});
+
+describe('message:send', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await resetDb();
   });
 });
