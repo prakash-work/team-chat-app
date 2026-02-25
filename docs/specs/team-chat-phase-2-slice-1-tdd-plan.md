@@ -300,25 +300,25 @@ client/
 **When** `disconnect()` is called
 **Then** `socket.disconnect()` is called on the socket instance, status becomes `'disconnected'`, and `socket` becomes `null`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/socketStore.test.ts`
   - Test name: `test('disconnects the socket and resets to disconnected state when disconnect() is called')`
   - Set up a connected store state (call `connect()`, fire mock `connect` event)
   - Call `useSocketStore.getState().disconnect()`
   - Assert: the mock socket's `disconnect` method was called, `state.status === 'disconnected'`, `state.socket === null`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - In `socketStore.ts`, implement `disconnect()`:
     - Call `socket.disconnect()` if socket is not null
     - Reset state to `{ socket: null, status: 'disconnected' }`
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: `disconnect()` should be safe to call when `socket` is already null (guard check)
+- [x] **REFACTOR**: `disconnect()` should be safe to call when `socket` is already null (guard check)
 
-- [ ] **COMMIT**: "feat: socketStore.disconnect() cleans up socket and resets state"
+- [x] **COMMIT**: "feat: socketStore.disconnect() cleans up socket and resets state"
 
 ---
 

@@ -48,4 +48,13 @@ describe('socketStore', () => {
     expect(useSocketStore.getState().status).toBe('connected');
     expect(useSocketStore.getState().socket).not.toBeNull();
   });
+
+  test('disconnects the socket and resets to disconnected state when disconnect() is called', () => {
+    useSocketStore.getState().connect('http://localhost:3001');
+    fakeSocket._emit('connect');
+    useSocketStore.getState().disconnect();
+    expect(fakeSocket.disconnect).toHaveBeenCalled();
+    expect(useSocketStore.getState().status).toBe('disconnected');
+    expect(useSocketStore.getState().socket).toBeNull();
+  });
 });
