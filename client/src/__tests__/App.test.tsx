@@ -101,4 +101,23 @@ describe('App bootstrap', () => {
     });
     expect(mockConnect).not.toHaveBeenCalled();
   });
+
+  test('disconnects socket when Bootstrap component unmounts', async () => {
+    vi.mocked(authApi.getCurrentUser).mockResolvedValue({
+      user: { id: 'u1', email: 'test@test.com', displayName: 'Test', createdAt: new Date().toISOString() },
+    });
+    vi.mocked(teamApi.getUserTeam).mockResolvedValue({
+      team: { id: '1', name: 'My Team', createdAt: new Date().toISOString(), ownerId: 'u1' },
+    });
+    vi.mocked(channelApi.getTeamChannels).mockResolvedValue({ channels: [] });
+
+    const { unmount } = render(<App />);
+
+    await waitFor(() => {
+      expect(mockConnect).toHaveBeenCalledOnce();
+    });
+
+    unmount();
+    expect(mockDisconnect).toHaveBeenCalled();
+  });
 });

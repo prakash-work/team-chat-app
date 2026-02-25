@@ -359,7 +359,7 @@ client/
 **When** the component unmounts (user logs out and navigates to `/login`)
 **Then** `socketStore.disconnect()` is called, cleaning up the socket
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/App.test.tsx`
   - Test name: `test('disconnects socket when Bootstrap component unmounts')`
   - Render `<App />` with mocks that produce an authenticated state and a team
@@ -367,17 +367,17 @@ client/
   - Unmount the component (call the `unmount` return value from `render()`)
   - Assert: the `disconnect` action on the store was called
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - In `Bootstrap`, add a `useEffect` cleanup: `return () => { useSocketStore.getState().disconnect(); }`
   - The existing `useEffect` that runs `checkAuth` should also return the cleanup function
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Ensure the cleanup function does not cause issues when `disconnect()` is called before `connect()` ever ran (the guard in step 8 handles this)
+- [x] **REFACTOR**: Ensure the cleanup function does not cause issues when `disconnect()` is called before `connect()` ever ran (the guard in step 8 handles this)
 
-- [ ] **COMMIT**: "feat: Bootstrap disconnects socket on unmount"
+- [x] **COMMIT**: "feat: Bootstrap disconnects socket on unmount"
 
 ---
 

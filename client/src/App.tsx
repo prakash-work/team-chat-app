@@ -39,6 +39,9 @@ function Bootstrap() {
       }
     }
     checkAuth();
+    return () => {
+      useSocketStore.getState().disconnect();
+    };
   }, [navigate]);
 
   if (!ready) return null;
