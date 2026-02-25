@@ -1,7 +1,27 @@
 import http from 'http';
 import { Server } from 'socket.io';
+import { verifyAccessToken } from '../auth/auth.middleware.js';
 
 export function initSocketServer(httpServer: http.Server): Server {
   const io = new Server(httpServer, { cors: { origin: false } });
+
+  io.use((socket, next) => {
+    const cookieHeader = socket.handshake.headers.cookie ?? '';
+    const match = cookieHeader.match(/(?:^|;\s*)accessToken=([^;]+)/);
+    const token = match ? match[1] : null;
+
+    if (!token) {
+      return next(new Error('401'));
+    }
+
+    try {
+      const { userId } = verifyAccessToken(token);
+      socket.data.userId = userId;
+      next();
+    } catch {
+      next(new Error('401'));
+    }
+  });
+
   return io;
 }
