@@ -328,7 +328,7 @@ client/
 **When** the component reaches the authenticated state
 **Then** `socketStore.connect()` is called once with the server URL; it is NOT called when auth fails
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/App.test.tsx` (add to the existing `App bootstrap` describe block)
   - Mock `socket.io-client` in this test file as well
   - Mock `useSocketStore` from `'../store/socketStore'` — capture whether `connect` was called
@@ -339,17 +339,17 @@ client/
   - Mock `getCurrentUser` to reject
   - Assert: the `connect` action was NOT called
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - In `client/src/App.tsx`, inside the `Bootstrap` component's `checkAuth` success path (after `setTeam(userTeam)` is called), call `useSocketStore.getState().connect('http://localhost:3001')`
   - The server URL should come from an env variable `import.meta.env.VITE_API_URL` with a fallback of `'http://localhost:3001'`
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Confirm the `connect` call is inside the try block after auth succeeds, not in the finally block
+- [x] **REFACTOR**: Confirm the `connect` call is inside the try block after auth succeeds, not in the finally block
 
-- [ ] **COMMIT**: "feat: Bootstrap initiates socket connection only when authenticated"
+- [x] **COMMIT**: "feat: Bootstrap initiates socket connection only when authenticated"
 
 ---
 

@@ -6,6 +6,7 @@ import CreateTeamPage from './pages/CreateTeamPage';
 import AppShell from './components/AppShell';
 import { getCurrentUser } from './api/auth';
 import { getUserTeam } from './api/team';
+import { useSocketStore } from './store/socketStore';
 import './index.css';
 
 interface Team {
@@ -29,6 +30,7 @@ function Bootstrap() {
           navigate('/create-team');
         } else {
           setTeam(userTeam);
+          useSocketStore.getState().connect(import.meta.env.VITE_API_URL ?? 'http://localhost:3001');
         }
       } catch {
         navigate('/login');
