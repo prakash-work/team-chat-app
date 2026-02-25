@@ -57,6 +57,71 @@ describe('Socket.IO server', () => {
     }
   });
 
+  test('rejects connection when accessToken cookie is missing', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const client = ioc(`http://localhost:${port}`, { autoConnect: false });
+
+    try {
+      const error = await new Promise<Error>((resolve, reject) => {
+        client.on('connect_error', (err) => resolve(err));
+        client.on('connect', () => reject(new Error('Should not have connected')));
+        client.connect();
+      });
+      expect(error).toBeDefined();
+      expect(client.connected).toBe(false);
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('rejects connection when accessToken cookie is malformed', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const client = ioc(`http://localhost:${port}`, {
+      autoConnect: false,
+      extraHeaders: { cookie: 'accessToken=notavalidjwt' },
+    });
+
+    try {
+      const error = await new Promise<Error>((resolve, reject) => {
+        client.on('connect_error', (err) => resolve(err));
+        client.on('connect', () => reject(new Error('Should not have connected')));
+        client.connect();
+      });
+      expect(error).toBeDefined();
+      expect(client.connected).toBe(false);
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('rejects connection when accessToken cookie is expired', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const expiredToken = jwt.sign(
+      { userId: 'user-123', jti: 'test-jti' },
+      process.env.JWT_ACCESS_SECRET!,
+      { expiresIn: '0s' }
+    );
+    const client = ioc(`http://localhost:${port}`, {
+      autoConnect: false,
+      extraHeaders: { cookie: `accessToken=${expiredToken}` },
+    });
+
+    try {
+      const error = await new Promise<Error>((resolve, reject) => {
+        client.on('connect_error', (err) => resolve(err));
+        client.on('connect', () => reject(new Error('Should not have connected')));
+        client.connect();
+      });
+      expect(error).toBeDefined();
+      expect(client.connected).toBe(false);
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
   test('accepts connection and stores userId when accessToken cookie is valid', async () => {
     const { httpServer, io, port } = await createTestServer();
 
