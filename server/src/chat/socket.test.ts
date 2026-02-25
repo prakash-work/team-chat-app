@@ -263,6 +263,28 @@ describe('channel:join / channel:leave', () => {
       await closeServer(httpServer, io);
     }
   });
+
+  test('joining an already-joined room is idempotent — ping received exactly once', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const clientA = await connectClient(port, makeToken('user-idempotent'));
+
+    try {
+      clientA.emit('channel:join', { channelId: 'room-idempotent' });
+      clientA.emit('channel:join', { channelId: 'room-idempotent' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      let pingCount = 0;
+      clientA.on('test:ping', () => { pingCount++; });
+
+      io.to('channel:room-idempotent').emit('test:ping', {});
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      expect(pingCount).toBe(1);
+    } finally {
+      clientA.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
 });
 
 describe('message:send', () => {
