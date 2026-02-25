@@ -266,7 +266,7 @@ client/
 **When** `connect(url)` is called
 **Then** status transitions to `'connecting'` immediately, then to `'connected'` when the socket emits `connect`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/socketStore.test.ts`
   - Mock `socket.io-client` at the top of the test file: `vi.mock('socket.io-client')`
   - Create a fake socket object with `on`, `off`, `disconnect` methods and a controllable event system
@@ -277,20 +277,20 @@ client/
   - After calling `connect()`, simulate the mock socket firing the `'connect'` event
   - Assert `useSocketStore.getState().status === 'connected'` and `useSocketStore.getState().socket` is not null
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - In `socketStore.ts`, implement `connect(url: string)`:
     - Set `status: 'connecting'`
     - Call `io(url, { withCredentials: true })` — `withCredentials` ensures the httpOnly cookie is sent
     - Register `socket.on('connect', ...)` to set `status: 'connected'` and store the socket instance
     - Store the socket in state
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Ensure the `io` import from `socket.io-client` is at the top of the file, not inline
+- [x] **REFACTOR**: Ensure the `io` import from `socket.io-client` is at the top of the file, not inline
 
-- [ ] **COMMIT**: "feat: socketStore.connect transitions status connecting then connected"
+- [x] **COMMIT**: "feat: socketStore.connect transitions status connecting then connected"
 
 ---
 

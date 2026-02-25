@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Socket } from 'socket.io-client';
+import { io, Socket } from 'socket.io-client';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
@@ -10,9 +10,19 @@ interface SocketState {
   disconnect: () => void;
 }
 
-export const useSocketStore = create<SocketState>()((set) => ({
+export const useSocketStore = create<SocketState>()((set, get) => ({
   socket: null,
   status: 'disconnected',
-  connect: (_url: string) => {},
-  disconnect: () => {},
+  connect: (url: string) => {
+    set({ status: 'connecting' });
+    const socket = io(url, { withCredentials: true });
+    socket.on('connect', () => {
+      set({ status: 'connected', socket });
+    });
+  },
+  disconnect: () => {
+    const { socket } = get();
+    socket?.disconnect();
+    set({ socket: null, status: 'disconnected' });
+  },
 }));
