@@ -274,6 +274,57 @@ describe('message:send', () => {
     await resetDb();
   });
 
+  test('message:send broadcasts message:new with full author payload to the channel room', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'msg-broadcast@test.com', password: 'password123', displayName: 'Broadcast User' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+    const userId = registerRes.body.user.id;
+    const displayName = registerRes.body.user.displayName;
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Broadcast Team' });
+    const channelId = teamRes.body.defaultChannel.id;
+
+    const clientA = await connectClient(port, accessToken);
+    const clientB = await connectClient(port, makeToken('other-user'));
+
+    try {
+      clientA.emit('channel:join', { channelId });
+      clientB.emit('channel:join', { channelId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const msgNewA = waitForEvent<{ id: string; channelId: string; content: string; createdAt: string; author: { id: string; displayName: string } }>(clientA, 'message:new');
+      const msgNewB = waitForEvent<{ id: string; channelId: string; content: string; createdAt: string; author: { id: string; displayName: string } }>(clientB, 'message:new');
+
+      clientA.emit('message:send', { channelId, content: 'Broadcast test' });
+
+      const [payloadA, payloadB] = await Promise.all([msgNewA, msgNewB]);
+
+      expect(payloadA.id).toBeTruthy();
+      expect(payloadA.channelId).toBe(channelId);
+      expect(payloadA.content).toBe('Broadcast test');
+      expect(payloadA.createdAt).toBeTruthy();
+      expect(payloadA.author.id).toBe(userId);
+      expect(payloadA.author.displayName).toBe(displayName);
+
+      expect(payloadB.id).toBe(payloadA.id);
+      expect(payloadB.content).toBe('Broadcast test');
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
   test('message:send persists message to the database', async () => {
     const { httpServer, io, port } = await createTestServer();
 
