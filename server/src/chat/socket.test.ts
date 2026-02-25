@@ -325,6 +325,50 @@ describe('message:send', () => {
     }
   });
 
+  test('message:send emits message:error when content is empty or whitespace-only', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'msg-error@test.com', password: 'password123', displayName: 'Error User' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Error Team' });
+    const channelId = teamRes.body.defaultChannel.id;
+
+    const clientA = await connectClient(port, accessToken);
+    const clientB = await connectClient(port, makeToken('other-user-2'));
+
+    try {
+      clientA.emit('channel:join', { channelId });
+      clientB.emit('channel:join', { channelId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const errorPromise = waitForEvent<{ message: string }>(clientA, 'message:error');
+      const noMsgNewPromise = noEventReceived(clientB, 'message:new');
+
+      clientA.emit('message:send', { channelId, content: '   ' });
+
+      const error = await errorPromise;
+      expect(error.message).toBeTruthy();
+      await noMsgNewPromise;
+
+      const count = await testPrisma.message.count({ where: { channelId } });
+      expect(count).toBe(0);
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
   test('message:send persists message to the database', async () => {
     const { httpServer, io, port } = await createTestServer();
 

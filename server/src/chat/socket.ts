@@ -34,6 +34,10 @@ export function initSocketServer(httpServer: http.Server): Server {
     });
 
     socket.on('message:send', async ({ channelId, content }) => {
+      if (!content || !content.trim()) {
+        socket.emit('message:error', { message: 'Message content cannot be empty' });
+        return;
+      }
       const authorId = socket.data.userId;
       const message = await createMessage({ channelId, authorId, content });
       io.to(`channel:${channelId}`).emit('message:new', {
