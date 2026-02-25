@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getTeamChannels, type ChannelResponse } from '../api/channel';
+import { useSocketStore } from '../store/socketStore';
 import Sidebar from './Sidebar';
 import MainContent from './MainContent';
 
@@ -12,6 +13,7 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
   const [channels, setChannels] = useState<ChannelResponse[]>([]);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const prevChannelIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     getTeamChannels(teamId).then(({ channels: loaded }) => {
@@ -21,6 +23,17 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
       setLoading(false);
     });
   }, [teamId]);
+
+  useEffect(() => {
+    if (!activeChannelId) return;
+    const socket = useSocketStore.getState().socket;
+    if (!socket) return;
+    if (prevChannelIdRef.current && prevChannelIdRef.current !== activeChannelId) {
+      socket.emit('channel:leave', { channelId: prevChannelIdRef.current });
+    }
+    socket.emit('channel:join', { channelId: activeChannelId });
+    prevChannelIdRef.current = activeChannelId;
+  }, [activeChannelId]);
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
 
