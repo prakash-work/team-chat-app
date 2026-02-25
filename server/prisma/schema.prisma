@@ -8,15 +8,16 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  password      String
-  displayName   String
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  refreshTokens RefreshToken[]
-  ownedTeams    Team[]         @relation("OwnedTeams")
+  id              String         @id @default(uuid())
+  email           String         @unique
+  password        String
+  displayName     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  refreshTokens   RefreshToken[]
+  ownedTeams      Team[]         @relation("OwnedTeams")
   teamMemberships TeamMember[]
+  messages        Message[]
 }
 
 model RefreshToken {
@@ -57,11 +58,25 @@ model TeamMember {
 }
 
 model Channel {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   name        String
   description String?
   teamId      String
-  isDefault   Boolean  @default(false)
-  team        Team     @relation(fields: [teamId], references: [id])
-  createdAt   DateTime @default(now())
+  isDefault   Boolean   @default(false)
+  team        Team      @relation(fields: [teamId], references: [id])
+  createdAt   DateTime  @default(now())
+  messages    Message[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  channelId String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  channel   Channel  @relation(fields: [channelId], references: [id])
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@index([channelId, createdAt])
 }
