@@ -113,7 +113,7 @@ client/
 **When** the client emits `channel:join` with `{ channelId: 'c1' }`
 **Then** the server adds that socket to the Socket.IO room `'channel:c1'`; a second client in the same room can be observed receiving broadcasts to that room
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `server/src/chat/socket.test.ts`
   - Add a new `describe('channel:join / channel:leave', ...)` block after the existing tests
   - Test name: `test('channel:join adds the socket to the channel room')`
@@ -123,9 +123,9 @@ client/
   - Assert: `clientA` receives `test:ping`. `clientB` (which did not join) does not receive it (use a short `setTimeout` promise to confirm silence).
   - The test fails because `socket.ts` has no `io.on('connection', ...)` event handler block yet.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `server/src/chat/socket.ts`
   - Inside `initSocketServer`, after the auth middleware, add:
     ```
@@ -137,11 +137,11 @@ client/
     ```
   - Return `io` as before.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None needed at this stage — the connection handler will grow with each behavior.
+- [x] **REFACTOR**: None needed at this stage — the connection handler will grow with each behavior.
 
-- [ ] **COMMIT**: "feat: channel:join handler adds socket to channel room"
+- [x] **COMMIT**: "feat: channel:join handler adds socket to channel room"
 
 ---
 
@@ -151,7 +151,7 @@ client/
 **When** the client emits `channel:leave` with `{ channelId: 'c1' }`
 **Then** the server removes that socket from the room; subsequent broadcasts to that room are no longer received by that socket
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `server/src/chat/socket.test.ts`
   - Test name: `test('channel:leave removes the socket from the channel room')`
   - Setup: connect `clientA`, emit `channel:join { channelId: 'leave-test' }`, wait for join to be processed.
@@ -160,9 +160,9 @@ client/
   - Assert: `clientA` does NOT receive `test:ping` (confirm with a short timeout).
   - The test fails because the `channel:leave` handler does not exist.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Inside the `io.on('connection', ...)` block, add:
     ```
     socket.on('channel:leave', ({ channelId }) => {
@@ -170,11 +170,11 @@ client/
     });
     ```
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None needed.
+- [x] **REFACTOR**: None needed.
 
-- [ ] **COMMIT**: "feat: channel:leave handler removes socket from channel room"
+- [x] **COMMIT**: "feat: channel:leave handler removes socket from channel room"
 
 ---
 
@@ -184,7 +184,7 @@ client/
 **When** the client emits `message:send` with `{ channelId, content: 'Hello' }`
 **Then** a row is written to the `Message` table with the correct `channelId`, `authorId` (from `socket.data.userId`), and `content`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `server/src/chat/socket.test.ts`
   - Add a `describe('message:send', ...)` block.
   - Test setup: register a user and a team+channel via the REST API. Store the real `channelId` and `userId`. Connect a socket client authenticated as that user.
@@ -195,9 +195,9 @@ client/
   - Assert the returned row has `content: 'Hello world'`, `channelId` matching, `authorId` matching the registered user's id.
   - The test fails because the `message:send` handler does not exist.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `server/src/chat/socket.ts`
   - Import `prisma` from `'../prisma.js'` (this is `chat/` depending on the shared Prisma client, not importing from `team/`).
   - Inside the connection handler, add:
@@ -210,14 +210,14 @@ client/
     });
     ```
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Extract message persistence into a service function to keep the socket handler thin.
+- [x] **REFACTOR**: Extract message persistence into a service function to keep the socket handler thin.
   - Create `server/src/chat/message.service.ts` and export `createMessage({ channelId, authorId, content })` that does the Prisma call and returns the created message with author info.
   - Update `socket.ts` to call `createMessage(...)`.
   - Re-run tests to confirm green.
 
-- [ ] **COMMIT**: "feat: message:send persists message to database via message.service"
+- [x] **COMMIT**: "feat: message:send persists message to database via message.service"
 
 ---
 
@@ -227,7 +227,7 @@ client/
 **When** the server finishes writing to the database
 **Then** it emits `message:new` to the channel room (including the sender) with `{ id, channelId, content, createdAt, author: { id, displayName } }`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `server/src/chat/socket.test.ts`
   - Test name: `test('message:send broadcasts message:new with full author payload to the channel room')`
   - Setup: register a user (capture `displayName`), create a team and channel via REST. Connect two socket clients — `clientA` (the sender) and `clientB` (another connected user who joined the same channel).
@@ -238,9 +238,9 @@ client/
   - Assert both clients receive the event.
   - The test fails because the handler currently persists but does not broadcast.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Update `createMessage` in `message.service.ts` to include the author in the Prisma query result:
     ```
     prisma.message.create({
@@ -260,11 +260,11 @@ client/
     ```
   - Note: `io` must be in scope inside the connection handler — it is already the return value of `new Server(...)`, available as a closure variable.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Check that `createMessage` is the only function in `message.service.ts` that touches Prisma — no direct `prisma.*` calls remain in `socket.ts`.
+- [x] **REFACTOR**: Check that `createMessage` is the only function in `message.service.ts` that touches Prisma — no direct `prisma.*` calls remain in `socket.ts`.
 
-- [ ] **COMMIT**: "feat: message:send broadcasts message:new with author info to channel room"
+- [x] **COMMIT**: "feat: message:send broadcasts message:new with author info to channel room"
 
 ---
 
@@ -274,7 +274,7 @@ client/
 **When** it emits `message:send` with `{ channelId, content: '   ' }` (whitespace-only)
 **Then** the server emits `message:error` back to that socket (not broadcast), no database write occurs, and other clients in the room receive nothing
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `server/src/chat/socket.test.ts`
   - Test name: `test('message:send emits message:error when content is empty or whitespace-only')`
   - Setup: connect an authenticated client, emit `channel:join { channelId }`.
@@ -286,9 +286,9 @@ client/
   - Assert `testPrisma.message.count({ where: { channelId } })` equals 0.
   - The test fails because the handler does not validate content.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - At the top of the `message:send` handler, add:
     ```
     if (!content || !content.trim()) {
@@ -297,11 +297,11 @@ client/
     }
     ```
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None needed.
+- [x] **REFACTOR**: None needed.
 
-- [ ] **COMMIT**: "feat: message:send rejects empty content with message:error to sender"
+- [x] **COMMIT**: "feat: message:send rejects empty content with message:error to sender"
 
 ---
 
@@ -311,7 +311,7 @@ client/
 **When** its initial state is read
 **Then** `messages` is an empty object `{}` (keyed by `channelId`), `sendError` is `null`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/messageStore.test.ts`
   - Test name: `test('initial state has empty messages map and null sendError')`
   - Import `useMessageStore` from `'../store/messageStore'`
@@ -319,9 +319,9 @@ client/
   - Assert: `state.messages` deep-equals `{}`, `state.sendError` is `null`
   - The test fails because `messageStore.ts` does not exist.
 
-- [ ] **RUN**: Confirm test FAILS with import error
+- [x] **RUN**: Confirm test FAILS with import error
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `client/src/store/messageStore.ts`
   - Create and export `useMessageStore` using `create<MessageState>()(...)`.
   - State shape:
@@ -344,11 +344,11 @@ client/
   - Initial state: `{ messages: {}, sendError: null }`.
   - Placeholder implementations for `addMessage` and `setSendError` (empty functions for now).
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Ensure `Message` type is exported — it will be reused by `MessageList`.
+- [x] **REFACTOR**: Ensure `Message` type is exported — it will be reused by `MessageList`.
 
-- [ ] **COMMIT**: "feat: messageStore initial state"
+- [x] **COMMIT**: "feat: messageStore initial state"
 
 ---
 
@@ -358,7 +358,7 @@ client/
 **When** `addMessage` is called with a new message for `'c1'`
 **Then** the message is appended to the end of `messages['c1']`; messages for other channels are unchanged
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/messageStore.test.ts`
   - Test name: `test('addMessage appends message to the correct channel bucket')`
   - Seed state with `useMessageStore.setState({ messages: { c1: [{ id: 'm1', channelId: 'c1', content: 'First', createdAt: '2024-01-01T00:00:00.000Z', author: { id: 'u1', displayName: 'Alice' } }] } })`
@@ -376,9 +376,9 @@ client/
   - Assert: `messages['c1']` still has length 1.
   - The tests fail because `addMessage` is a no-op placeholder.
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Implement `addMessage` in `messageStore.ts`:
     ```
     addMessage: (message) =>
@@ -390,11 +390,11 @@ client/
       })),
     ```
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Confirm the spread is immutable — no mutation of the existing array.
+- [x] **REFACTOR**: Confirm the spread is immutable — no mutation of the existing array.
 
-- [ ] **COMMIT**: "feat: messageStore.addMessage appends to channel bucket"
+- [x] **COMMIT**: "feat: messageStore.addMessage appends to channel bucket"
 
 ---
 
@@ -404,7 +404,7 @@ client/
 **When** the component mounts (initial channel selected) or `activeChannelId` changes to a new value
 **Then** the socket emits `channel:join` with `{ channelId: activeChannelId }`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/AppShell.test.tsx`
   - Add imports: `import { useSocketStore } from '../store/socketStore'`
   - In the `describe('AppShell', ...)` block, add a new describe: `describe('socket room events', ...)`
@@ -425,9 +425,9 @@ client/
   - Assert: `fakeSocket.emit` was called with `'channel:join'` and `{ channelId: 'c2' }`.
   - The tests fail because `AppShell` does not emit any socket events.
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `client/src/components/AppShell.tsx`
   - Import `useSocketStore`.
   - Add a `useEffect` that fires when `activeChannelId` changes:
@@ -440,11 +440,11 @@ client/
     }, [activeChannelId]);
     ```
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: None needed.
+- [x] **REFACTOR**: None needed.
 
-- [ ] **COMMIT**: "feat: AppShell emits channel:join on mount and channel change"
+- [x] **COMMIT**: "feat: AppShell emits channel:join on mount and channel change"
 
 ---
 
@@ -454,7 +454,7 @@ client/
 **When** the user clicks a different channel (activeChannelId changes to `'c2'`)
 **Then** the socket emits `channel:leave` with `{ channelId: 'c1' }` (the PREVIOUS channel) before joining the new one
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/AppShell.test.tsx` (same describe block as Behavior 8)
   - Test name: `test('emits channel:leave for the previous channel when switching channels')`
   - Setup as before with `mockTwoChannels`. Render and wait for channels.
@@ -464,9 +464,9 @@ client/
   - Assert: the `channel:leave` call happens before the `channel:join` call (check call order in `fakeSocket.emit.mock.calls`).
   - The test fails because `channel:leave` is never emitted.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Update the `useEffect` in `AppShell.tsx` to track the previous channel:
     ```
     const prevChannelIdRef = useRef<string | null>(null);
@@ -483,11 +483,11 @@ client/
     }, [activeChannelId]);
     ```
 
-- [ ] **RUN**: Confirm tests PASS (both B8 and B9)
+- [x] **RUN**: Confirm tests PASS (both B8 and B9)
 
-- [ ] **REFACTOR**: Ensure the ref is initialized to `null` and the effect is clean.
+- [x] **REFACTOR**: Ensure the ref is initialized to `null` and the effect is clean.
 
-- [ ] **COMMIT**: "feat: AppShell emits channel:leave before channel:join when switching channels"
+- [x] **COMMIT**: "feat: AppShell emits channel:leave before channel:join when switching channels"
 
 ---
 
@@ -497,7 +497,7 @@ client/
 **When** the textarea is empty (initial state)
 **Then** a multi-line textarea is present with the correct placeholder, and the send button is disabled (or absent)
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/MessageInput.test.tsx`
   - Test name: `test('renders textarea with placeholder matching the channel name')`
   - Render `<MessageInput channelName="general" onSend={() => {}} />`.
@@ -508,9 +508,9 @@ client/
   - Assert: `screen.getByRole('button', { name: /send/i })` has `disabled` attribute OR is not present in the DOM (choose "disabled" approach for accessibility — keep the button rendered but disabled when empty).
   - The tests fail because `MessageInput.tsx` does not exist.
 
-- [ ] **RUN**: Confirm tests FAIL with import error
+- [x] **RUN**: Confirm tests FAIL with import error
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `client/src/components/MessageInput.tsx`
   - Props: `{ channelName: string; onSend: (content: string) => void }`
   - Render a `<div>` wrapper with `style` for `borderTop`, `padding: 'var(--space-3)'`.
@@ -519,14 +519,14 @@ client/
   - Local state: `const [content, setContent] = useState('')`.
   - Button is disabled when `content.trim() === ''`.
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Apply DESIGN.md styles to the textarea and button (see UI Notes in spec). Use CSS variable tokens only — no raw hex or px values outside of those mandated by DESIGN.md.
+- [x] **REFACTOR**: Apply DESIGN.md styles to the textarea and button (see UI Notes in spec). Use CSS variable tokens only — no raw hex or px values outside of those mandated by DESIGN.md.
   - Textarea: `background: 'var(--color-neutral-100)'`, `border: '1px solid var(--color-neutral-200)'`, `borderRadius: 'var(--radius-md)'`, `fontSize: 'var(--text-base)'`, `minHeight: '40px'`, `maxHeight: '200px'`, `overflowY: 'auto'`, `resize: 'none'`, `padding: 'var(--space-2) var(--space-3)'`, `width: '100%'`, `boxSizing: 'border-box'`.
   - Send button: Primary variant styles — `background: 'var(--color-primary-500)'`, `color: '#FFFFFF'`, `border: 'none'`, `borderRadius: 'var(--radius-md)'`, `width: '36px'`, `height: '36px'`, `cursor: 'pointer'`.
   - Disabled state: `opacity: 0.5`, `cursor: 'not-allowed'`.
 
-- [ ] **COMMIT**: "feat: MessageInput renders textarea and disabled send button when empty"
+- [x] **COMMIT**: "feat: MessageInput renders textarea and disabled send button when empty"
 
 ---
 
@@ -536,7 +536,7 @@ client/
 **When** the user types a non-whitespace character
 **Then** the send button becomes enabled
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/MessageInput.test.tsx`
   - Test name: `test('send button becomes enabled when textarea has non-empty content')`
   - `const user = userEvent.setup()`
@@ -545,17 +545,17 @@ client/
   - Assert: `screen.getByRole('button', { name: /send/i })` does NOT have `disabled` attribute.
   - The test fails if the button stays disabled regardless of content.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - The `disabled` attribute on the button should read `content.trim() === ''`. Typing a character updates `content` via `onChange`, which re-renders with `disabled={false}`.
   - This likely already works if B10 was implemented correctly; if so the test passes immediately (which is fine — RED might show the test was passing, in which case revisit the B10 implementation).
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None needed.
+- [x] **REFACTOR**: None needed.
 
-- [ ] **COMMIT**: "feat: MessageInput send button enabled when content is non-empty"
+- [x] **COMMIT**: "feat: MessageInput send button enabled when content is non-empty"
 
 ---
 
@@ -568,7 +568,7 @@ client/
 **And When** the user presses `Shift+Enter`
 **Then** a newline is inserted and `onSend` is NOT called
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/MessageInput.test.tsx`
   - Test name: `test('calls onSend and clears textarea when Enter is pressed')`
   - `const user = userEvent.setup()`
@@ -584,9 +584,9 @@ client/
   - Assert: textarea contains a newline (value includes `'\n'`).
   - The tests fail because the textarea has no `onKeyDown` handler.
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Add `onKeyDown` to the textarea:
     ```
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -600,11 +600,11 @@ client/
     };
     ```
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Check that `e.preventDefault()` is only called when `!e.shiftKey` — Shift+Enter must fall through to the browser's default newline behavior.
+- [x] **REFACTOR**: Check that `e.preventDefault()` is only called when `!e.shiftKey` — Shift+Enter must fall through to the browser's default newline behavior.
 
-- [ ] **COMMIT**: "feat: MessageInput sends on Enter, newline on Shift+Enter"
+- [x] **COMMIT**: "feat: MessageInput sends on Enter, newline on Shift+Enter"
 
 ---
 
@@ -614,7 +614,7 @@ client/
 **When** the user clicks the send button
 **Then** `onSend` is called with `'Hello'` and the textarea is cleared
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/MessageInput.test.tsx`
   - Test name: `test('calls onSend and clears textarea when send button is clicked')`
   - `const user = userEvent.setup()`
@@ -625,9 +625,9 @@ client/
   - Assert: textarea is empty.
   - The test fails if the button has no `onClick` handler.
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Add `onClick` to the button:
     ```
     const handleSend = () => {
@@ -639,11 +639,11 @@ client/
     ```
   - Apply `onClick={handleSend}` to the button, reuse the same function from the `onKeyDown` handler.
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Extract the send logic into a `handleSend` function called by both `onKeyDown` and `onClick`.
+- [x] **REFACTOR**: Extract the send logic into a `handleSend` function called by both `onKeyDown` and `onClick`.
 
-- [ ] **COMMIT**: "feat: MessageInput send button click triggers onSend"
+- [x] **COMMIT**: "feat: MessageInput send button click triggers onSend"
 
 ---
 
@@ -653,7 +653,7 @@ client/
 **When** `<MessageList channelId="c1" />` is rendered
 **Then** each message's author `displayName` and `content` are visible in the list; the list has `role="log"` and `aria-live="polite"`
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/MessageList.test.tsx`
   - Setup: import `useMessageStore`, seed it with messages in `beforeEach`:
     ```javascript
@@ -684,18 +684,18 @@ client/
   - Assert: `screen.getByRole('log')` is in document and has no visible text content.
   - The tests fail because `MessageList.tsx` does not exist.
 
-- [ ] **RUN**: Confirm tests FAIL with import error
+- [x] **RUN**: Confirm tests FAIL with import error
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `client/src/components/MessageList.tsx`
   - Props: `{ channelId: string }`
   - Read messages from store: `const messages = useMessageStore((s) => s.messages[channelId] ?? [])`
   - Render a `<div role="log" aria-live="polite">` containing one row per message with the author's `displayName` and `content`.
   - Each row needs a key (`message.id`).
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Apply DESIGN.md chat message styles:
+- [x] **REFACTOR**: Apply DESIGN.md chat message styles:
   - Outer list container: `style={{ flex: 1, overflowY: 'auto' }}`.
   - Each message row: `padding: 'var(--space-2) var(--space-4)'`.
   - Author name: `fontSize: 'var(--text-sm)'`, `fontWeight: 'var(--font-semibold)'`, `color: 'var(--color-neutral-900)'`.
@@ -704,7 +704,7 @@ client/
   - Include a 32px circular avatar placeholder (`width: '32px'`, `height: '32px'`, `borderRadius: 'var(--radius-full)'`). The avatar fallback (initials + color) is deferred to Slice 3.
   - No raw hex or px values outside token references.
 
-- [ ] **COMMIT**: "feat: MessageList renders messages from messageStore with role=log"
+- [x] **COMMIT**: "feat: MessageList renders messages from messageStore with role=log"
 
 ---
 
@@ -714,7 +714,7 @@ client/
 **When** the component mounts
 **Then** it registers a `socket.on('message:new', ...)` listener that calls `useMessageStore.getState().addMessage(msg)`; it renders `<MessageList>` and `<MessageInput>` in place of the previous placeholders; the listener is cleaned up on unmount
 
-- [ ] **RED**: Write failing test
+- [x] **RED**: Write failing test
   - Location: `client/src/__tests__/MainContent.test.tsx`
   - Add a `fakeSocket` (same pattern as B8) and seed `useSocketStore` in `beforeEach`.
   - Also add `vi.mock('socket.io-client')` at the top.
@@ -753,9 +753,9 @@ client/
   - Assert: `screen.getByPlaceholderText('Message #general')` is in document (from `MessageInput`).
   - The tests fail because `MainContent` still renders the old placeholder elements and has no socket listener.
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Implement minimum code
+- [x] **GREEN**: Implement minimum code
   - Location: `client/src/components/MainContent.tsx`
   - Import `MessageList`, `MessageInput`, `useSocketStore`, `useMessageStore`.
   - Replace the `<div role="log" ...>` placeholder with `<MessageList channelId={activeChannel?.id ?? ''} />`.
@@ -783,11 +783,11 @@ client/
     };
     ```
 
-- [ ] **RUN**: Confirm tests PASS, including the previously passing MainContent tests
+- [x] **RUN**: Confirm tests PASS, including the previously passing MainContent tests
 
-- [ ] **REFACTOR**: Check that the existing tests in `MainContent.test.tsx` (those that render without a socket) still pass — they must because the `useEffect` exits early when `socket` is null. If they fail, add a `vi.mock('../store/socketStore', ...)` guard or seed `useSocketStore` with `{ socket: null }` in those tests' `beforeEach`.
+- [x] **REFACTOR**: Check that the existing tests in `MainContent.test.tsx` (those that render without a socket) still pass — they must because the `useEffect` exits early when `socket` is null. If they fail, add a `vi.mock('../store/socketStore', ...)` guard or seed `useSocketStore` with `{ socket: null }` in those tests' `beforeEach`.
 
-- [ ] **COMMIT**: "feat: MainContent wires MessageList, MessageInput, and message:new socket listener"
+- [x] **COMMIT**: "feat: MainContent wires MessageList, MessageInput, and message:new socket listener"
 
 ---
 
@@ -797,17 +797,17 @@ Risk level is MODERATE — add error scenarios and boundary conditions.
 
 ### Always (all risk levels)
 
-- [ ] **RED**: Test — `test('MessageInput does not call onSend when content is whitespace-only')`
+- [x] **RED**: Test — `test('MessageInput does not call onSend when content is whitespace-only')`
   - Location: `client/src/__tests__/MessageInput.test.tsx`
   - Type `'   '` (spaces only), press Enter.
   - Assert: `onSend` was NOT called.
   - Expected: the guard `content.trim() === ''` blocks whitespace-only sends.
-- [ ] **GREEN**: The guard in `handleSend` already covers this; confirm test passes without code changes.
-- [ ] **REFACTOR**: None needed.
+- [x] **GREEN**: The guard in `handleSend` already covers this; confirm test passes without code changes.
+- [x] **REFACTOR**: None needed.
 
 ### Moderate Risk: Error scenarios
 
-- [ ] **RED**: Test — `test('MessageInput displays inline error from messageStore.sendError without clearing the textarea')`
+- [x] **RED**: Test — `test('MessageInput displays inline error from messageStore.sendError without clearing the textarea')`
   - Location: `client/src/__tests__/MessageInput.test.tsx`
   - The `MessageInput` component needs a `sendError` prop (string | null), OR it reads `sendError` from `messageStore` directly.
   - **Decision**: Pass `sendError` as a prop — keeps `MessageInput` pure and testable without store coupling.
@@ -815,52 +815,52 @@ Risk level is MODERATE — add error scenarios and boundary conditions.
   - Test: render with `sendError="Message too long"`, type some content.
   - Assert: `screen.getByText('Message too long')` is in document.
   - Assert: the textarea value is unchanged (content is still there).
-- [ ] **GREEN**: Render an error element below the textarea when `sendError` is truthy:
+- [x] **GREEN**: Render an error element below the textarea when `sendError` is truthy:
   ```
   {sendError && <p role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-error-500)', marginTop: 'var(--space-1)' }}>{sendError}</p>}
   ```
-- [ ] **REFACTOR**: Confirm `role="alert"` is used for the error so screen readers announce it.
+- [x] **REFACTOR**: Confirm `role="alert"` is used for the error so screen readers announce it.
 
-- [ ] **RED**: Test — `test('MainContent clears sendError in messageStore when message:new is received')`
+- [x] **RED**: Test — `test('MainContent clears sendError in messageStore when message:new is received')`
   - Seed `useMessageStore` with `{ ..., sendError: 'Previous error' }`.
   - Trigger `fakeSocket._emit('message:new', { ... })`.
   - Assert: `useMessageStore.getState().sendError` is `null`.
-- [ ] **GREEN**: In the `message:new` handler in `MainContent`, after `addMessage(msg)`, also call `useMessageStore.getState().setSendError(null)`.
-- [ ] **REFACTOR**: None needed.
+- [x] **GREEN**: In the `message:new` handler in `MainContent`, after `addMessage(msg)`, also call `useMessageStore.getState().setSendError(null)`.
+- [x] **REFACTOR**: None needed.
 
-- [ ] **RED**: Test — `test('message:send with duplicate channel:join is safe — joining an already-joined room is idempotent')`
+- [x] **RED**: Test — `test('message:send with duplicate channel:join is safe — joining an already-joined room is idempotent')`
   - Location: `server/src/chat/socket.test.ts`
   - Connect a client, emit `channel:join { channelId: 'room-idempotent' }` twice.
   - Then broadcast `io.to('channel:room-idempotent').emit('test:ping', {})`.
   - Listen for `test:ping` on the client.
   - Assert: the client receives `test:ping` ONCE (not twice — Socket.IO does not double-deliver when a socket is already in a room).
   - Expected: Socket.IO's `socket.join()` is idempotent — calling it twice has no side effects.
-- [ ] **GREEN**: No code change needed — Socket.IO handles this natively. If the test passes immediately, note it as a confirmed behavior.
-- [ ] **REFACTOR**: None needed.
+- [x] **GREEN**: No code change needed — Socket.IO handles this natively. If the test passes immediately, note it as a confirmed behavior.
+- [x] **REFACTOR**: None needed.
 
-- [ ] **COMMIT**: "test: edge cases — whitespace rejection, sendError display, duplicate join"
+- [x] **COMMIT**: "test: edge cases — whitespace rejection, sendError display, duplicate join"
 
 ---
 
 ## Boundary Check: `chat/` does not import from `team/`
 
-- [ ] **Verify**: After all implementations, confirm `server/src/chat/socket.ts` and `server/src/chat/message.service.ts` contain no imports from `../team/` or `../../team/`.
+- [x] **Verify**: After all implementations, confirm `server/src/chat/socket.ts` and `server/src/chat/message.service.ts` contain no imports from `../team/` or `../../team/`.
   - Run: `grep -r "from.*team" /Users/prakash/incubyte/ai/team-chat-app/server/src/chat/`
   - Expected: no results.
-- [ ] **COMMIT** (if any fix was needed): "fix: remove cross-boundary import from chat to team"
+- [x] **COMMIT** (if any fix was needed): "fix: remove cross-boundary import from chat to team"
 
 ---
 
 ## Final Check
 
-- [ ] **Run full server test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/server && npx vitest run` — all tests pass
-- [ ] **Run full client test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/client && npx vitest run` — all tests pass
-- [ ] **Review test names**: Read all new tests top to bottom — do they describe the feature's behavior clearly?
-- [ ] **Review implementation**: No dead code, no raw hex in client components, no imports across module boundaries
-- [ ] **Verify DESIGN.md compliance**: `MessageInput` textarea and send button use only CSS variable tokens; `MessageList` message rows use token-based styles
-- [ ] **Verify `role="log"` and `aria-live="polite"`** are present on the `MessageList` container
-- [ ] **Verify `role="alert"`** is used for inline send errors in `MessageInput`
-- [ ] **Verify `ArrowUp` from `lucide-react`** is used as the send button icon with `aria-label="Send"`
+- [x] **Run full server test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/server && npx vitest run` — all tests pass
+- [x] **Run full client test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/client && npx vitest run` — all tests pass
+- [x] **Review test names**: Read all new tests top to bottom — do they describe the feature's behavior clearly?
+- [x] **Review implementation**: No dead code, no raw hex in client components, no imports across module boundaries
+- [x] **Verify DESIGN.md compliance**: `MessageInput` textarea and send button use only CSS variable tokens; `MessageList` message rows use token-based styles
+- [x] **Verify `role="log"` and `aria-live="polite"`** are present on the `MessageList` container
+- [x] **Verify `role="alert"`** is used for inline send errors in `MessageInput`
+- [x] **Verify `ArrowUp` from `lucide-react`** is used as the send button icon with `aria-label="Send"`
 
 ---
 
