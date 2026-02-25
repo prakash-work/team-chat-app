@@ -14,6 +14,7 @@ export const useSocketStore = create<SocketState>()((set, get) => ({
   socket: null,
   status: 'disconnected',
   connect: (url: string) => {
+    if (get().status !== 'disconnected') return;
     set({ status: 'connecting' });
     const socket = io(url, { withCredentials: true });
     socket.on('connect', () => {

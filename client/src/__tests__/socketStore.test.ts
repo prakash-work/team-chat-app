@@ -57,4 +57,10 @@ describe('socketStore', () => {
     expect(useSocketStore.getState().status).toBe('disconnected');
     expect(useSocketStore.getState().socket).toBeNull();
   });
+
+  test('socketStore.connect() is idempotent — calling it twice does not create two sockets', () => {
+    useSocketStore.getState().connect('http://localhost:3001');
+    useSocketStore.getState().connect('http://localhost:3001');
+    expect(io).toHaveBeenCalledTimes(1);
+  });
 });

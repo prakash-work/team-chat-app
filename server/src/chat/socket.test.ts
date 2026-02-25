@@ -122,6 +122,28 @@ describe('Socket.IO server', () => {
     }
   });
 
+  test('rejects connection when accessToken cookie is present but signed with wrong secret', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const wrongSecretToken = jwt.sign({ userId: 'user-123', jti: 'test-jti' }, 'wrong-secret');
+    const client = ioc(`http://localhost:${port}`, {
+      autoConnect: false,
+      extraHeaders: { cookie: `accessToken=${wrongSecretToken}` },
+    });
+
+    try {
+      const error = await new Promise<Error>((resolve, reject) => {
+        client.on('connect_error', (err) => resolve(err));
+        client.on('connect', () => reject(new Error('Should not have connected')));
+        client.connect();
+      });
+      expect(error).toBeDefined();
+      expect(client.connected).toBe(false);
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
   test('accepts connection and stores userId when accessToken cookie is valid', async () => {
     const { httpServer, io, port } = await createTestServer();
 

@@ -385,33 +385,33 @@ client/
 
 ### Moderate Risk: Error scenarios and boundary conditions
 
-- [ ] **RED**: Test — `test('socketStore.connect() is idempotent — calling it twice does not create two sockets')`
+- [x] **RED**: Test — `test('socketStore.connect() is idempotent — calling it twice does not create two sockets')`
   - Call `connect()` twice without an intervening `disconnect()`
   - Assert: `io` from `socket.io-client` was called only once (the second call is a no-op when already connecting/connected)
   - Expected: second call returns early if `status !== 'disconnected'`
-- [ ] **GREEN**: Add an early-return guard in `connect()`: `if (get().status !== 'disconnected') return;`
-- [ ] **REFACTOR**: None needed
+- [x] **GREEN**: Add an early-return guard in `connect()`: `if (get().status !== 'disconnected') return;`
+- [x] **REFACTOR**: None needed
 
-- [ ] **RED**: Test — `test('rejects connection when accessToken cookie is present but signed with wrong secret')`
+- [x] **RED**: Test — `test('rejects connection when accessToken cookie is present but signed with wrong secret')`
   - Location: `server/src/chat/socket.test.ts`
   - Sign a JWT with a different secret (`'wrong-secret'`), connect with that token
   - Assert: `connect_error` fires
-- [ ] **GREEN**: No new code needed — `verifyAccessToken` already catches this case via `jwt.verify`
-- [ ] **REFACTOR**: None needed
+- [x] **GREEN**: No new code needed — `verifyAccessToken` already catches this case via `jwt.verify`
+- [x] **REFACTOR**: None needed
 
-- [ ] **COMMIT**: "test: socket connection and store edge cases"
+- [x] **COMMIT**: "test: socket connection and store edge cases"
 
 ---
 
 ## Final Check
 
-- [ ] **Run full server test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/server && npx vitest run` — all tests pass
-- [ ] **Run full client test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/client && npx vitest run` — all tests pass
-- [ ] **Review test names**: Read them top to bottom — do they describe socket auth and store behavior clearly?
-- [ ] **Review implementation**: No dead code, no unused parameters, socket auth is one clean middleware function
-- [ ] **Verify module boundaries**: `chat/socket.ts` imports `verifyAccessToken` from `../auth/auth.middleware.js` — it does NOT re-implement JWT logic; `ui/` store imports `socket.io-client` directly — it does not import from `chat/`
-- [ ] **Verify `withCredentials: true`** in the client `io()` call — cookies will not be sent without it
-- [ ] **Verify server test cleanup**: each test that starts an in-process server calls `httpServer.close()` in `afterAll` to avoid port conflicts
+- [x] **Run full server test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/server && npx vitest run` — all tests pass (68 tests)
+- [x] **Run full client test suite**: `cd /Users/prakash/incubyte/ai/team-chat-app/client && npx vitest run` — all tests pass (48 tests)
+- [x] **Review test names**: Read them top to bottom — do they describe socket auth and store behavior clearly?
+- [x] **Review implementation**: No dead code, no unused parameters, socket auth is one clean middleware function
+- [x] **Verify module boundaries**: `chat/socket.ts` imports `verifyAccessToken` from `../auth/auth.middleware.js` — it does NOT re-implement JWT logic; `ui/` store imports `socket.io-client` directly — it does not import from `chat/`
+- [x] **Verify `withCredentials: true`** in the client `io()` call — cookies will not be sent without it
+- [x] **Verify server test cleanup**: each test that starts an in-process server calls `httpServer.close()` in `afterAll` to avoid port conflicts
 
 ---
 
