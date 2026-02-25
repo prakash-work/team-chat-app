@@ -10,18 +10,26 @@ interface MainContentProps {
 }
 
 export default function MainContent({ activeChannel }: MainContentProps) {
+  const sendError = useMessageStore((s) => s.sendError);
+
   useEffect(() => {
     const socket = useSocketStore.getState().socket;
     if (!socket || !activeChannel) return;
 
-    const handler = (msg: Message) => {
+    const msgHandler = (msg: Message) => {
       useMessageStore.getState().addMessage(msg);
       useMessageStore.getState().setSendError(null);
     };
 
-    socket.on('message:new', handler);
+    const errorHandler = (err: { message: string }) => {
+      useMessageStore.getState().setSendError(err.message);
+    };
+
+    socket.on('message:new', msgHandler);
+    socket.on('message:error', errorHandler);
     return () => {
-      socket.off('message:new', handler);
+      socket.off('message:new', msgHandler);
+      socket.off('message:error', errorHandler);
     };
   }, [activeChannel?.id]);
 
@@ -69,7 +77,7 @@ export default function MainContent({ activeChannel }: MainContentProps) {
       <MessageInput
         channelName={activeChannel?.name ?? ''}
         onSend={handleSend}
-        sendError={useMessageStore.getState().sendError}
+        sendError={sendError}
       />
     </main>
   );

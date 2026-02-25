@@ -124,5 +124,26 @@ describe('MainContent', () => {
       expect(screen.getByRole('log')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('Message #general')).toBeInTheDocument();
     });
+
+    test('sets sendError in messageStore when message:error is received', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      fakeSocket._emit('message:error', { message: 'Content cannot be empty' });
+
+      expect(useMessageStore.getState().sendError).toBe('Content cannot be empty');
+    });
+
+    test('removes message:error listener when component unmounts', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+
+      const { unmount } = render(<MainContent activeChannel={mockChannel} />);
+      unmount();
+
+      expect(fakeSocket.off).toHaveBeenCalledWith('message:error', expect.any(Function));
+    });
   });
 });
