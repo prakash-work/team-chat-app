@@ -1,16 +1,26 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import MainContent from '../components/MainContent';
 import { useSocketStore } from '../store/socketStore';
 import { useMessageStore } from '../store/messageStore';
+import { getChannelMessages } from '../api/channel';
 
 vi.mock('socket.io-client');
+vi.mock('../api/channel');
 
 const mockChannel = {
   id: 'c1',
   name: 'general',
   description: null,
   isDefault: true,
+  createdAt: '2024-01-01T00:00:00.000Z',
+};
+
+const mockChannel2 = {
+  id: 'c2',
+  name: 'random',
+  description: null,
+  isDefault: false,
   createdAt: '2024-01-01T00:00:00.000Z',
 };
 
@@ -34,7 +44,15 @@ describe('MainContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useSocketStore.setState({ socket: null, status: 'disconnected' });
-    useMessageStore.setState({ messages: {}, sendError: null });
+    useMessageStore.setState({
+      messages: {},
+      sendError: null,
+      cursors: {},
+      hasMore: {},
+      historyLoading: {},
+      historyError: {},
+    });
+    vi.mocked(getChannelMessages).mockResolvedValue({ messages: [], hasMore: false, nextCursor: null });
   });
 
   test('displays the active channel name in the header', () => {
@@ -145,5 +163,136 @@ describe('MainContent', () => {
 
       expect(fakeSocket.off).toHaveBeenCalledWith('message:error', expect.any(Function));
     });
+  });
+
+  describe('message history fetch', () => {
+    test('calls getChannelMessages when mounted with an activeChannel', async () => {
+      render(<MainContent activeChannel={mockChannel} />);
+
+      await waitFor(() => expect(vi.mocked(getChannelMessages)).toHaveBeenCalledWith('c1', { limit: 50 }));
+    });
+
+    test('sets messages in messageStore after successful history fetch', async () => {
+      const historyMessages = [
+        { id: 'm1', channelId: 'c1', content: 'History 1', createdAt: '2024-01-01T00:00:00.000Z', author: { id: 'u1', displayName: 'Alice' } },
+        { id: 'm2', channelId: 'c1', content: 'History 2', createdAt: '2024-01-01T00:01:00.000Z', author: { id: 'u1', displayName: 'Alice' } },
+      ];
+      vi.mocked(getChannelMessages).mockResolvedValue({ messages: historyMessages, hasMore: false, nextCursor: null });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      await waitFor(() => expect(useMessageStore.getState().messages['c1']).toHaveLength(2));
+    });
+
+    test('sets historyLoading to false after fetch completes', async () => {
+      render(<MainContent activeChannel={mockChannel} />);
+
+      await waitFor(() => expect(useMessageStore.getState().historyLoading['c1']).toBe(false));
+    });
+
+    test('calls getChannelMessages again when activeChannel.id changes', async () => {
+      vi.mocked(getChannelMessages)
+        .mockResolvedValueOnce({ messages: [], hasMore: false, nextCursor: null })
+        .mockResolvedValueOnce({ messages: [], hasMore: false, nextCursor: null });
+
+      const { rerender } = render(<MainContent activeChannel={mockChannel} />);
+      await waitFor(() => expect(vi.mocked(getChannelMessages)).toHaveBeenCalledWith('c1', { limit: 50 }));
+
+      rerender(<MainContent activeChannel={mockChannel2} />);
+      await waitFor(() => expect(vi.mocked(getChannelMessages)).toHaveBeenCalledWith('c2', { limit: 50 }));
+
+      expect(vi.mocked(getChannelMessages)).toHaveBeenCalledTimes(2);
+    });
+
+    test('does not call getChannelMessages when activeChannel is null', async () => {
+      render(<MainContent activeChannel={null} />);
+
+      await new Promise((r) => setTimeout(r, 50));
+
+      expect(vi.mocked(getChannelMessages)).not.toHaveBeenCalled();
+    });
+
+    test('switching channels loads new channel history and preserves existing channel history in store', async () => {
+      const c1Messages = [
+        { id: 'm1', channelId: 'c1', content: 'C1 Msg', createdAt: '2024-01-01T00:00:00.000Z', author: { id: 'u1', displayName: 'Alice' } },
+      ];
+      const c2Messages = [
+        { id: 'm2', channelId: 'c2', content: 'C2 Msg', createdAt: '2024-01-01T00:01:00.000Z', author: { id: 'u2', displayName: 'Bob' } },
+      ];
+
+      vi.mocked(getChannelMessages)
+        .mockResolvedValueOnce({ messages: c1Messages, hasMore: false, nextCursor: null })
+        .mockResolvedValueOnce({ messages: c2Messages, hasMore: false, nextCursor: null });
+
+      const { rerender } = render(<MainContent activeChannel={mockChannel} />);
+      await waitFor(() => expect(useMessageStore.getState().messages['c1']).toHaveLength(1));
+
+      rerender(<MainContent activeChannel={mockChannel2} />);
+      await waitFor(() => expect(useMessageStore.getState().messages['c2']).toHaveLength(1));
+
+      // c1 messages should still be intact
+      expect(useMessageStore.getState().messages['c1']).toHaveLength(1);
+      expect(useMessageStore.getState().messages['c1'][0].id).toBe('m1');
+      expect(useMessageStore.getState().messages['c2'][0].id).toBe('m2');
+    });
+
+    test('sets historyError when getChannelMessages fetch fails', async () => {
+      vi.mocked(getChannelMessages).mockRejectedValue(
+        Object.assign(new Error('Network error'), { status: 500 })
+      );
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      await waitFor(() => expect(useMessageStore.getState().historyError['c1']).toBe('Network error'));
+      expect(useMessageStore.getState().historyLoading['c1']).toBe(false);
+    });
+  });
+});
+
+describe('getChannelMessages API', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  test('getChannelMessages fetches the correct URL with limit and no cursor', async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ messages: [], hasMore: false, nextCursor: null }),
+    } as Response);
+
+    const { getChannelMessages: realGetChannelMessages } = await vi.importActual<typeof import('../api/channel')>('../api/channel');
+    await realGetChannelMessages('c1', { limit: 50 });
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/channels/c1/messages?limit=50',
+      { credentials: 'include' }
+    );
+  });
+
+  test('getChannelMessages appends before param when cursor is provided', async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ messages: [], hasMore: false, nextCursor: null }),
+    } as Response);
+
+    const { getChannelMessages: realGetChannelMessages } = await vi.importActual<typeof import('../api/channel')>('../api/channel');
+    await realGetChannelMessages('c1', { limit: 50, before: 'msg-id-123' });
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/channels/c1/messages?limit=50&before=msg-id-123',
+      { credentials: 'include' }
+    );
+  });
+
+  test('getChannelMessages throws when response is not ok', async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve({ error: { message: 'Forbidden' } }),
+    } as Response);
+
+    const { getChannelMessages: realGetChannelMessages } = await vi.importActual<typeof import('../api/channel')>('../api/channel');
+
+    await expect(realGetChannelMessages('c1', { limit: 50 })).rejects.toMatchObject({ status: 403 });
   });
 });

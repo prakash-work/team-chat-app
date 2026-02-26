@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ChannelResponse } from '../api/channel';
+import { getChannelMessages } from '../api/channel';
 import { useSocketStore } from '../store/socketStore';
 import { useMessageStore, type Message } from '../store/messageStore';
 import MessageList from './MessageList';
@@ -33,10 +34,58 @@ export default function MainContent({ activeChannel }: MainContentProps) {
     };
   }, [activeChannel?.id]);
 
+  useEffect(() => {
+    if (!activeChannel) return;
+    fetchHistory(activeChannel.id);
+  }, [activeChannel?.id]);
+
+  async function fetchHistory(channelId: string) {
+    const store = useMessageStore.getState();
+    store.setHistoryLoading(channelId, true);
+    store.setHistoryError(channelId, null);
+    try {
+      const { messages, hasMore, nextCursor } = await getChannelMessages(channelId, { limit: 50 });
+      useMessageStore.getState().setMessages(channelId, messages as Message[]);
+      useMessageStore.getState().setHasMore(channelId, hasMore);
+      useMessageStore.getState().setCursor(channelId, nextCursor);
+    } catch (err) {
+      useMessageStore.getState().setHistoryError(channelId, (err as Error).message);
+    } finally {
+      useMessageStore.getState().setHistoryLoading(channelId, false);
+    }
+  }
+
   const handleSend = (content: string) => {
     const socket = useSocketStore.getState().socket;
     if (!socket || !activeChannel) return;
     socket.emit('message:send', { channelId: activeChannel.id, content });
+  };
+
+  const handleRetry = () => {
+    if (!activeChannel) return;
+    fetchHistory(activeChannel.id);
+  };
+
+  const handleLoadMore = async () => {
+    if (!activeChannel) return;
+    const store = useMessageStore.getState();
+    const { hasMore, historyLoading, cursors } = store;
+    if (!hasMore[activeChannel.id] || historyLoading[activeChannel.id]) return;
+
+    store.setHistoryLoading(activeChannel.id, true);
+    try {
+      const { messages, hasMore: newHasMore, nextCursor } = await getChannelMessages(activeChannel.id, {
+        limit: 50,
+        before: cursors[activeChannel.id] ?? undefined,
+      });
+      useMessageStore.getState().prependMessages(activeChannel.id, messages as Message[]);
+      useMessageStore.getState().setHasMore(activeChannel.id, newHasMore);
+      useMessageStore.getState().setCursor(activeChannel.id, nextCursor);
+    } catch (err) {
+      useMessageStore.getState().setHistoryError(activeChannel.id, (err as Error).message);
+    } finally {
+      useMessageStore.getState().setHistoryLoading(activeChannel.id, false);
+    }
   };
 
   return (
@@ -72,7 +121,11 @@ export default function MainContent({ activeChannel }: MainContentProps) {
         )}
       </div>
 
-      <MessageList channelId={activeChannel?.id ?? ''} />
+      <MessageList
+        channelId={activeChannel?.id ?? ''}
+        onRetry={handleRetry}
+        onLoadMore={handleLoadMore}
+      />
 
       <MessageInput
         channelName={activeChannel?.name ?? ''}
