@@ -49,8 +49,8 @@ export async function getChannelMessages({
   // Results came back newest-first; reverse to oldest-first for display
   const messages = rows.reverse() as MessageWithAuthor[];
 
-  // The cursor for the next (older) page is the id of the oldest message returned
-  const nextCursor = messages.length > 0 ? messages[0].id : null;
+  // The cursor for the next (older) page is only meaningful when there are more messages to load
+  const nextCursor = hasMore && messages.length > 0 ? messages[0].id : null;
 
   return { messages, hasMore, nextCursor };
 }
