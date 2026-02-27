@@ -1,17 +1,39 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { ArrowUp } from 'lucide-react';
 
 interface MessageInputProps {
   channelName: string;
   onSend: (content: string) => void;
   sendError?: string | null;
+  onTypingStart?: () => void;
+  onTypingStop?: () => void;
 }
 
-export default function MessageInput({ channelName, onSend, sendError }: MessageInputProps) {
+export default function MessageInput({ channelName, onSend, sendError, onTypingStart, onTypingStop }: MessageInputProps) {
   const [content, setContent] = useState('');
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTypingRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const stopTyping = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    if (isTypingRef.current) {
+      isTypingRef.current = false;
+      onTypingStop?.();
+    }
+  };
 
   const handleSend = () => {
     if (content.trim()) {
+      stopTyping();
       onSend(content);
       setContent('');
     }
@@ -24,13 +46,27 @@ export default function MessageInput({ channelName, onSend, sendError }: Message
     }
   };
 
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setContent(e.target.value);
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
+      onTypingStart?.();
+    }
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = null;
+      isTypingRef.current = false;
+      onTypingStop?.();
+    }, 3000);
+  };
+
   return (
     <div style={{ borderTop: '1px solid var(--color-neutral-200)', padding: 'var(--space-3)' }}>
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
         <textarea
           placeholder={`Message #${channelName}`}
           value={content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={handleChange}
           onKeyDown={handleKeyDown}
           style={{
             background: 'var(--color-neutral-100)',

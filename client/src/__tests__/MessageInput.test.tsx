@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MessageInput from '../components/MessageInput';
 
@@ -70,5 +70,61 @@ describe('MessageInput', () => {
     await user.type(screen.getByPlaceholderText('Message #general'), 'Some content');
     expect(screen.getByText('Message too long')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Message #general')).toHaveValue('Some content');
+  });
+});
+
+describe('typing event emission', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('calls onTypingStart when the first character is typed', () => {
+    const onTypingStart = vi.fn();
+    render(<MessageInput channelName="general" onSend={vi.fn()} onTypingStart={onTypingStart} onTypingStop={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'H' } });
+    expect(onTypingStart).toHaveBeenCalledTimes(1);
+  });
+
+  test('calls onTypingStart only once during a continuous typing session', () => {
+    const onTypingStart = vi.fn();
+    render(<MessageInput channelName="general" onSend={vi.fn()} onTypingStart={onTypingStart} onTypingStop={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'H' } });
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'He' } });
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'Hel' } });
+    expect(onTypingStart).toHaveBeenCalledTimes(1);
+  });
+
+  test('calls onTypingStop after 3 seconds of no typing', () => {
+    const onTypingStop = vi.fn();
+    render(<MessageInput channelName="general" onSend={vi.fn()} onTypingStart={vi.fn()} onTypingStop={onTypingStop} />);
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'H' } });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(onTypingStop).toHaveBeenCalledTimes(1);
+  });
+
+  test('resets the 3-second debounce timer on each new keystroke', () => {
+    const onTypingStop = vi.fn();
+    render(<MessageInput channelName="general" onSend={vi.fn()} onTypingStart={vi.fn()} onTypingStop={onTypingStop} />);
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'H' } });
+    act(() => vi.advanceTimersByTime(2000));
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'He' } });
+    act(() => vi.advanceTimersByTime(2000));
+    expect(onTypingStop).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onTypingStop).toHaveBeenCalledTimes(1);
+  });
+
+  test('calls onTypingStop immediately when the message is sent without waiting for the debounce', () => {
+    const onTypingStop = vi.fn();
+    render(<MessageInput channelName="general" onSend={vi.fn()} onTypingStart={vi.fn()} onTypingStop={onTypingStop} />);
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'Hello' } });
+    fireEvent.keyDown(screen.getByPlaceholderText('Message #general'), { key: 'Enter', code: 'Enter' });
+    expect(onTypingStop).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(3000));
+    expect(onTypingStop).toHaveBeenCalledTimes(1);
   });
 });
