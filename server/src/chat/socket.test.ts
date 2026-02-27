@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import { testPrisma, resetDb } from '../test-helpers.js';
 import app from '../app.js';
 import { initSocketServer } from './socket.js';
+import { getIo } from '../lib/socket-instance.js';
 
 function makeToken(userId = 'test-user-id') {
   return jwt.sign({ userId, jti: 'test-jti' }, process.env.JWT_ACCESS_SECRET!);
@@ -214,6 +215,46 @@ describe('Socket.IO server', () => {
   });
 });
 
+describe('team:join', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test('team:join adds the socket to the team room', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    const clientA = await connectClient(port, makeToken('user-team-join-a'));
+    const clientB = await connectClient(port, makeToken('user-team-join-b'));
+
+    try {
+      clientA.emit('team:join', { teamId: 'team-abc' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const pingPromise = waitForEvent<{ ok: boolean }>(clientA, 'test:ping');
+      const noPingPromise = noEventReceived(clientB, 'test:ping');
+
+      io.to('team:team-abc').emit('test:ping', { ok: true });
+
+      const ping = await pingPromise;
+      expect(ping.ok).toBe(true);
+      await noPingPromise;
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('getIo() returns the io instance after initSocketServer is called', async () => {
+    const { httpServer, io, port } = await createTestServer();
+    try {
+      expect(getIo()).not.toBeNull();
+      expect(getIo()).toBe(io);
+    } finally {
+      await closeServer(httpServer, io);
+    }
+  });
+});
+
 describe('channel:join / channel:leave', () => {
   beforeEach(async () => {
     await resetDb();
@@ -282,6 +323,58 @@ describe('channel:join / channel:leave', () => {
       expect(pingCount).toBe(1);
     } finally {
       clientA.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+});
+
+describe('channel:created broadcast', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test('broadcasts channel:created to all sockets in the team room after POST', async () => {
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'broadcast-creator@test.com', password: 'password123', displayName: 'Creator' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Broadcast Team' });
+    const teamId = teamRes.body.team.id;
+
+    const { httpServer, io, port } = await createTestServer();
+    const clientA = await connectClient(port, accessToken);
+    const clientB = await connectClient(port, makeToken('other-broadcast-user'));
+
+    try {
+      clientA.emit('team:join', { teamId });
+      clientB.emit('team:join', { teamId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const eventA = waitForEvent<{ name: string; id: string; createdAt: string }>(clientA, 'channel:created');
+      const eventB = waitForEvent<{ name: string; id: string; createdAt: string }>(clientB, 'channel:created');
+
+      await request(app)
+        .post(`/api/teams/${teamId}/channels`)
+        .set('Cookie', cookies.join('; '))
+        .send({ name: 'announcements' });
+
+      const [payloadA, payloadB] = await Promise.all([eventA, eventB]);
+
+      expect(payloadA.name).toBe('announcements');
+      expect(payloadA.id).toBeDefined();
+      expect(payloadA.createdAt).toBeDefined();
+      expect(payloadB.name).toBe('announcements');
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
       await closeServer(httpServer, io);
     }
   });
@@ -427,6 +520,168 @@ describe('message:send', () => {
       expect(message!.authorId).toBe(userId);
     } finally {
       client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+});
+
+describe('socket middleware', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test('attaches displayName to socket.data when a valid token is provided', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'alice-socket@test.com', password: 'password123', displayName: 'Alice' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    let capturedDisplayName: string | undefined;
+    io.on('connection', (socket) => {
+      capturedDisplayName = socket.data.displayName;
+    });
+
+    const client = await connectClient(port, accessToken);
+
+    try {
+      expect(capturedDisplayName).toBe('Alice');
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+});
+
+describe('typing indicators', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test('typing:start broadcasts to other channel members with userId and displayName, excluding sender', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'typing-alice@test.com', password: 'password123', displayName: 'Alice' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+    const userId = registerRes.body.user.id;
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Typing Team' });
+    const channelId = teamRes.body.defaultChannel.id;
+
+    const clientA = await connectClient(port, accessToken);
+    const clientB = await connectClient(port, makeToken('user-typing-b'));
+
+    try {
+      clientA.emit('channel:join', { channelId });
+      clientB.emit('channel:join', { channelId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const receivePromise = waitForEvent<{ channelId: string; userId: string; displayName: string }>(clientB, 'typing:start');
+      const noReceivePromise = noEventReceived(clientA, 'typing:start');
+
+      clientA.emit('typing:start', { channelId });
+
+      const received = await receivePromise;
+      expect(received.channelId).toBe(channelId);
+      expect(received.userId).toBe(userId);
+      expect(received.displayName).toBe('Alice');
+      await noReceivePromise;
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('typing:start is silently ignored if channelId is missing', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'typing-missing-ch@test.com', password: 'password123', displayName: 'Alice' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Missing Channel Team' });
+    const channelId = teamRes.body.defaultChannel.id;
+
+    const clientA = await connectClient(port, accessToken);
+    const clientB = await connectClient(port, makeToken('user-missing-ch-b'));
+
+    try {
+      clientA.emit('channel:join', { channelId });
+      clientB.emit('channel:join', { channelId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const noReceivePromise = noEventReceived(clientB, 'typing:start');
+      clientA.emit('typing:start', {}); // no channelId
+      await noReceivePromise;
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('typing:stop broadcasts to other channel members with userId, excluding sender', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'typing-stop@test.com', password: 'password123', displayName: 'Alice' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+    const userId = registerRes.body.user.id;
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set('Cookie', cookies.join('; '))
+      .send({ name: 'Typing Stop Team' });
+    const channelId = teamRes.body.defaultChannel.id;
+
+    const clientA = await connectClient(port, accessToken);
+    const clientB = await connectClient(port, makeToken('user-typing-stop-b'));
+
+    try {
+      clientA.emit('channel:join', { channelId });
+      clientB.emit('channel:join', { channelId });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const receivePromise = waitForEvent<{ channelId: string; userId: string }>(clientB, 'typing:stop');
+      const noReceivePromise = noEventReceived(clientA, 'typing:stop');
+
+      clientA.emit('typing:stop', { channelId });
+
+      const received = await receivePromise;
+      expect(received.channelId).toBe(channelId);
+      expect(received.userId).toBe(userId);
+      await noReceivePromise;
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
       await closeServer(httpServer, io);
     }
   });

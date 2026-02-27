@@ -127,4 +127,12 @@ describe('typing event emission', () => {
     act(() => vi.advanceTimersByTime(3000));
     expect(onTypingStop).toHaveBeenCalledTimes(1);
   });
+
+  test('does not call onTypingStop when send is attempted with whitespace-only content', () => {
+    const onTypingStop = vi.fn();
+    render(<MessageInput channelName="general" onSend={vi.fn()} onTypingStart={vi.fn()} onTypingStop={onTypingStop} />);
+    fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: '   ' } });
+    fireEvent.keyDown(screen.getByPlaceholderText('Message #general'), { key: 'Enter', code: 'Enter' });
+    expect(onTypingStop).not.toHaveBeenCalled();
+  });
 });
