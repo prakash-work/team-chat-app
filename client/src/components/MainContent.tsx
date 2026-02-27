@@ -3,8 +3,11 @@ import type { ChannelResponse } from '../api/channel';
 import { getChannelMessages } from '../api/channel';
 import { useSocketStore } from '../store/socketStore';
 import { useMessageStore, type Message } from '../store/messageStore';
+import { useTypingStore } from '../store/typingStore';
+import { useAuthStore } from '../store/authStore';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
+import TypingIndicator from './TypingIndicator';
 
 interface MainContentProps {
   activeChannel: ChannelResponse | null;
@@ -12,6 +15,8 @@ interface MainContentProps {
 
 export default function MainContent({ activeChannel }: MainContentProps) {
   const sendError = useMessageStore((s) => s.sendError);
+  const status = useSocketStore((s) => s.status);
+  const currentUserId = useAuthStore((s) => s.currentUserId);
 
   useEffect(() => {
     const socket = useSocketStore.getState().socket;
@@ -26,13 +31,33 @@ export default function MainContent({ activeChannel }: MainContentProps) {
       useMessageStore.getState().setSendError(err.message);
     };
 
+    const typingStartHandler = ({ channelId, userId, displayName }: { channelId: string; userId: string; displayName: string }) => {
+      useTypingStore.getState().setTyping(channelId, { userId, displayName });
+    };
+
+    const typingStopHandler = ({ channelId, userId }: { channelId: string; userId: string }) => {
+      useTypingStore.getState().clearTyping(channelId, userId);
+    };
+
+    const disconnectHandler = () => {
+      if (activeChannel) {
+        useTypingStore.getState().clearChannel(activeChannel.id);
+      }
+    };
+
     socket.on('message:new', msgHandler);
     socket.on('message:error', errorHandler);
+    socket.on('typing:start', typingStartHandler);
+    socket.on('typing:stop', typingStopHandler);
+    socket.on('disconnect', disconnectHandler);
     return () => {
       socket.off('message:new', msgHandler);
       socket.off('message:error', errorHandler);
+      socket.off('typing:start', typingStartHandler);
+      socket.off('typing:stop', typingStopHandler);
+      socket.off('disconnect', disconnectHandler);
     };
-  }, [activeChannel?.id]);
+  }, [activeChannel?.id, status]);
 
   useEffect(() => {
     if (!activeChannel) return;
@@ -59,6 +84,18 @@ export default function MainContent({ activeChannel }: MainContentProps) {
     const socket = useSocketStore.getState().socket;
     if (!socket || !activeChannel) return;
     socket.emit('message:send', { channelId: activeChannel.id, content });
+  };
+
+  const handleTypingStart = () => {
+    const socket = useSocketStore.getState().socket;
+    if (!socket || !activeChannel) return;
+    socket.emit('typing:start', { channelId: activeChannel.id });
+  };
+
+  const handleTypingStop = () => {
+    const socket = useSocketStore.getState().socket;
+    if (!socket || !activeChannel) return;
+    socket.emit('typing:stop', { channelId: activeChannel.id });
   };
 
   const handleRetry = () => {
@@ -127,10 +164,17 @@ export default function MainContent({ activeChannel }: MainContentProps) {
         onLoadMore={handleLoadMore}
       />
 
+      <TypingIndicator
+        channelId={activeChannel?.id ?? ''}
+        currentUserId={currentUserId}
+      />
+
       <MessageInput
         channelName={activeChannel?.name ?? ''}
         onSend={handleSend}
         sendError={sendError}
+        onTypingStart={handleTypingStart}
+        onTypingStop={handleTypingStop}
       />
     </main>
   );

@@ -1,8 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import MainContent from '../components/MainContent';
 import { useSocketStore } from '../store/socketStore';
 import { useMessageStore } from '../store/messageStore';
+import { useTypingStore } from '../store/typingStore';
+import { useAuthStore } from '../store/authStore';
 import { getChannelMessages } from '../api/channel';
 
 vi.mock('socket.io-client');
@@ -52,6 +54,8 @@ describe('MainContent', () => {
       historyLoading: {},
       historyError: {},
     });
+    useTypingStore.setState({ typing: {} });
+    useAuthStore.setState({ currentUserId: 'test-user' });
     vi.mocked(getChannelMessages).mockResolvedValue({ messages: [], hasMore: false, nextCursor: null });
   });
 
@@ -245,6 +249,63 @@ describe('MainContent', () => {
 
       await waitFor(() => expect(useMessageStore.getState().historyError['c1']).toBe('Network error'));
       expect(useMessageStore.getState().historyLoading['c1']).toBe(false);
+    });
+  });
+
+  describe('typing indicator socket events', () => {
+    test('sets typing entry in typingStore when typing:start socket event is received', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      fakeSocket._emit('typing:start', { channelId: 'c1', userId: 'u2', displayName: 'Bob' });
+
+      expect(useTypingStore.getState().typing['c1']).toEqual([{ userId: 'u2', displayName: 'Bob' }]);
+    });
+
+    test('removes typing entry from typingStore when typing:stop socket event is received', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+      useTypingStore.setState({ typing: { c1: [{ userId: 'u2', displayName: 'Bob' }] } });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      fakeSocket._emit('typing:stop', { channelId: 'c1', userId: 'u2' });
+
+      expect(useTypingStore.getState().typing['c1']).toHaveLength(0);
+    });
+
+    test('clears typing entries for the active channel when the socket disconnects', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+      useTypingStore.setState({ typing: { c1: [{ userId: 'u2', displayName: 'Bob' }] } });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      fakeSocket._emit('disconnect');
+
+      expect(useTypingStore.getState().typing['c1']).toHaveLength(0);
+    });
+
+    test('emits typing:start on socket when MessageInput calls onTypingStart', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      fireEvent.change(screen.getByPlaceholderText('Message #general'), { target: { value: 'H' } });
+
+      expect(fakeSocket.emit).toHaveBeenCalledWith('typing:start', { channelId: 'c1' });
+    });
+
+    test('renders TypingIndicator between the message list and the message input', () => {
+      const fakeSocket = createFakeSocket();
+      useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+
+      render(<MainContent activeChannel={mockChannel} />);
+
+      expect(screen.getByTestId('typing-indicator')).toBeInTheDocument();
     });
   });
 });
