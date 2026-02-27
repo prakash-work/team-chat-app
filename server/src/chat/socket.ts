@@ -2,11 +2,19 @@ import http from 'http';
 import { Server } from 'socket.io';
 import { verifyAccessToken } from '../auth/auth.middleware.js';
 import { createMessage } from './message.service.js';
+import { setIo } from '../lib/socket-instance.js';
+import prisma from '../prisma.js';
+
+interface SocketData {
+  userId: string;
+  displayName: string;
+}
 
 export function initSocketServer(httpServer: http.Server): Server {
-  const io = new Server(httpServer, { cors: { origin: false } });
+  const io = new Server<Record<string, never>, Record<string, never>, Record<string, never>, SocketData>(httpServer, { cors: { origin: false } });
+  setIo(io);
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const cookieHeader = socket.handshake.headers.cookie ?? '';
     const match = cookieHeader.match(/(?:^|;\s*)accessToken=([^;]+)/);
     const token = match ? match[1] : null;
@@ -18,6 +26,9 @@ export function initSocketServer(httpServer: http.Server): Server {
     try {
       const { userId } = verifyAccessToken(token);
       socket.data.userId = userId;
+
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { displayName: true } });
+      socket.data.displayName = user?.displayName ?? '';
       next();
     } catch {
       next(new Error('401'));
@@ -25,6 +36,10 @@ export function initSocketServer(httpServer: http.Server): Server {
   });
 
   io.on('connection', (socket) => {
+    socket.on('team:join', ({ teamId }) => {
+      socket.join(`team:${teamId}`);
+    });
+
     socket.on('channel:join', ({ channelId }) => {
       socket.join(`channel:${channelId}`);
     });
@@ -46,6 +61,23 @@ export function initSocketServer(httpServer: http.Server): Server {
         content: message.content,
         createdAt: message.createdAt,
         author: message.author,
+      });
+    });
+
+    socket.on('typing:start', ({ channelId }) => {
+      if (!channelId) return;
+      socket.to(`channel:${channelId}`).emit('typing:start', {
+        channelId,
+        userId: socket.data.userId,
+        displayName: socket.data.displayName,
+      });
+    });
+
+    socket.on('typing:stop', ({ channelId }) => {
+      if (!channelId) return;
+      socket.to(`channel:${channelId}`).emit('typing:stop', {
+        channelId,
+        userId: socket.data.userId,
       });
     });
   });
