@@ -403,22 +403,22 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the user presses Escape
 **Then** `onClose` is called
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'pressing Escape while overlay is open calls onClose'`
   - Stub matchMedia non-desktop, render with `isSidebarOpen={true}` and `onClose={vi.fn()}`
   - `const user = userEvent.setup()`; `await user.keyboard('{Escape}')`
   - Expected: `expect(onClose).toHaveBeenCalledOnce()`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: In `Sidebar.tsx`, add a `useEffect` that registers a `keydown` listener on `document`. When `event.key === 'Escape'` and `isSidebarOpen` is true, call `onClose()`. Clean up the listener when `isSidebarOpen` changes or on unmount.
+- [x] **GREEN**: In `Sidebar.tsx`, add a `useEffect` that registers a `keydown` listener on `document`. When `event.key === 'Escape'` and `isSidebarOpen` is true, call `onClose()`. Clean up the listener when `isSidebarOpen` changes or on unmount.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Verify the listener is not registered when `isSidebarOpen` is false. The `useEffect` dependency array should include `[isSidebarOpen, onClose]`.
+- [x] **REFACTOR**: Verify the listener is not registered when `isSidebarOpen` is false. The `useEffect` dependency array should include `[isSidebarOpen, onClose]`.
 
-- [ ] **COMMIT**: `feat: Escape key closes the sidebar overlay`
+- [x] **COMMIT**: `feat: Escape key closes the sidebar overlay`
 
 ---
 
@@ -428,22 +428,22 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the user presses Escape
 **Then** `onClose` is NOT called
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'Escape key does not call onClose when sidebar is closed'`
   - Stub matchMedia non-desktop, render with `isSidebarOpen={false}` and `onClose={vi.fn()}`
   - `await user.keyboard('{Escape}')`
   - Expected: `expect(onClose).not.toHaveBeenCalled()`
 
-- [ ] **RUN**: Confirm test FAILS (or passes already if the guard in Behavior 11 is correct)
+- [x] **RUN**: Confirm test FAILS (or passes already if the guard in Behavior 11 is correct)
 
-- [ ] **GREEN**: The `if (isSidebarOpen)` guard inside the `keydown` handler in Behavior 11 prevents calling `onClose` when closed. Verify the guard is inside the handler callback, not in the effect registration condition.
+- [x] **GREEN**: The `if (isSidebarOpen)` guard inside the `keydown` handler in Behavior 11 prevents calling `onClose` when closed. Verify the guard is inside the handler callback, not in the effect registration condition.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None.
+- [x] **REFACTOR**: None.
 
-- [ ] **COMMIT**: `test: Escape does not call onClose when sidebar is already closed`
+- [x] **COMMIT**: `test: Escape does not call onClose when sidebar is already closed`
 
 ---
 

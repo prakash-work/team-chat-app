@@ -271,6 +271,34 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('Escape key and focus trap', () => {
+    test('pressing Escape while overlay is open calls onClose', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      const onClose = vi.fn();
+      render(<Sidebar {...defaultProps} isSidebarOpen={true} onClose={onClose} />);
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    test('Escape key does not call onClose when sidebar is closed', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      const onClose = vi.fn();
+      render(<Sidebar {...defaultProps} isSidebarOpen={false} onClose={onClose} />);
+      await user.keyboard('{Escape}');
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
   describe('unread badges', () => {
     test('renders an unread badge next to a non-active channel with unread messages', () => {
       render(
