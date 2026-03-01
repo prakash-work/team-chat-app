@@ -396,6 +396,29 @@ describe('MainContent', () => {
   });
 });
 
+describe('empty state channelName wiring', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('1024'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    useMessageStore.setState({ messages: [], isLoading: false, historyLoading: {}, hasMore: false, sendError: null });
+    vi.mocked(getChannelMessages).mockResolvedValue({ messages: [], hasMore: false });
+  });
+
+  test('passes channelName to MessageList so empty state shows the correct channel name', async () => {
+    const fakeSocket = createFakeSocket();
+    useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+
+    render(<MainContent activeChannel={mockChannel} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('This is the beginning of #general')).toBeInTheDocument();
+    });
+  });
+});
+
 describe('unread count increment', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({

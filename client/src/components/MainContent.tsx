@@ -206,6 +206,7 @@ export default function MainContent({ activeChannel, onMenuClick }: MainContentP
 
       <MessageList
         channelId={activeChannel?.id ?? ''}
+        channelName={activeChannel?.name ?? ''}
         onRetry={handleRetry}
         onLoadMore={handleLoadMore}
       />
