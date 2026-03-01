@@ -6,6 +6,8 @@ export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 interface SocketState {
   socket: Socket | null;
   status: ConnectionStatus;
+  reconnecting: boolean;
+  hasConnected: boolean;
   connect: (url: string) => void;
   disconnect: () => void;
 }
@@ -13,6 +15,8 @@ interface SocketState {
 export const useSocketStore = create<SocketState>()((set, get) => ({
   socket: null,
   status: 'disconnected',
+  reconnecting: false,
+  hasConnected: false,
   connect: (url: string) => {
     if (get().status !== 'disconnected') return;
     set({ status: 'connecting' });

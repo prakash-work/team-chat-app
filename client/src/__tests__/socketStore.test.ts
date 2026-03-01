@@ -28,7 +28,7 @@ describe('socketStore', () => {
     vi.clearAllMocks();
     fakeSocket = createFakeSocket();
     vi.mocked(io).mockReturnValue(fakeSocket as any);
-    useSocketStore.setState({ socket: null, status: 'disconnected' });
+    useSocketStore.setState({ socket: null, status: 'disconnected', reconnecting: false, hasConnected: false });
   });
 
   test('initial state has disconnected status and null socket', () => {
@@ -62,5 +62,11 @@ describe('socketStore', () => {
     useSocketStore.getState().connect('http://localhost:3001');
     useSocketStore.getState().connect('http://localhost:3001');
     expect(io).toHaveBeenCalledTimes(1);
+  });
+
+  test('initial state has reconnecting: false and hasConnected: false', () => {
+    const state = useSocketStore.getState();
+    expect(state.reconnecting).toBe(false);
+    expect(state.hasConnected).toBe(false);
   });
 });
