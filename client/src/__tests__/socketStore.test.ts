@@ -98,4 +98,9 @@ describe('socketStore', () => {
     fakeSocket._emit('disconnect');
     expect(useSocketStore.getState().reconnecting).toBe(false);
   });
+
+  test('manual disconnect() call leaves reconnecting false when socket was never connected', () => {
+    useSocketStore.getState().disconnect();
+    expect(useSocketStore.getState().reconnecting).toBe(false);
+  });
 });

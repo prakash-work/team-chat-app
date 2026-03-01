@@ -53,6 +53,12 @@ describe('MessageList', () => {
     expect(screen.queryByText(/This is the beginning of/)).toBeNull();
   });
 
+  test('empty state heading handles channelName with special characters', () => {
+    useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: false }, historyError: {}, hasMore: {}, cursors: {} });
+    render(<MessageList channelId="c1" channelName="it's-a-test" />);
+    expect(screen.getByText("This is the beginning of #it's-a-test")).toBeInTheDocument();
+  });
+
   test('shows skeleton rows when historyLoading is true, not the loading text', () => {
     useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: true }, historyError: {}, hasMore: {}, cursors: {} });
     render(<MessageList channelId="c1" channelName="general" />);

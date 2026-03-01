@@ -14,4 +14,8 @@ describe('SkeletonRow', () => {
     render(<SkeletonRow />);
     expect(screen.getByTestId('skeleton-row')).toBeInTheDocument();
   });
+
+  test('renders without crashing when no props are passed', () => {
+    expect(() => render(<SkeletonRow />)).not.toThrow();
+  });
 });
