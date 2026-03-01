@@ -108,7 +108,7 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
         isSidebarOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
-      <MainContent activeChannel={activeChannel} />
+      <MainContent activeChannel={activeChannel} onMenuClick={() => setIsSidebarOpen(true)} />
       <aside style={{ display: 'none' }} />
       <CreateChannelModal
         isOpen={isCreateModalOpen}

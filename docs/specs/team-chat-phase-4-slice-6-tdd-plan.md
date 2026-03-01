@@ -121,22 +121,22 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the component mounts
 **Then** `MainContent` receives an `onMenuClick` prop that sets `isSidebarOpen` to `true`
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/AppShell.test.tsx`
   - Test name: `'hamburger button in MainContent sets isSidebarOpen to true in AppShell'`
   - Stub `matchMedia` to `{ matches: false, ... }` (non-desktop) so the hamburger button renders
   - After channels load, click `screen.getByRole('button', { name: /open sidebar/i })` (the hamburger button in MainContent's header)
   - Assert: the `<nav>` element has `data-sidebar-open="true"`
 
-- [ ] **RUN**: Confirm test FAILS (hamburger button does not exist yet)
+- [x] **RUN**: Confirm test FAILS (hamburger button does not exist yet)
 
-- [ ] **GREEN**: In `AppShell.tsx`, pass `onMenuClick={() => setIsSidebarOpen(true)}` to `<MainContent>`. In `MainContent.tsx`, add `onMenuClick?: () => void` to `MainContentProps` and receive it. The hamburger button implementation comes in Unit 2 — for this behavior only wire the prop through so the test can reach it.
+- [x] **GREEN**: In `AppShell.tsx`, pass `onMenuClick={() => setIsSidebarOpen(true)}` to `<MainContent>`. In `MainContent.tsx`, add `onMenuClick?: () => void` to `MainContentProps` and receive it. The hamburger button implementation comes in Unit 2 — for this behavior only wire the prop through so the test can reach it.
 
-- [ ] **RUN**: Confirm test PASSES once the hamburger button is added in Behavior 4; this test serves as the integration target.
+- [x] **RUN**: Confirm test PASSES once the hamburger button is added in Behavior 4; this test serves as the integration target.
 
-- [ ] **REFACTOR**: None — wiring only.
+- [x] **REFACTOR**: None — wiring only.
 
-- [ ] **COMMIT**: `feat: AppShell passes onMenuClick to MainContent`
+- [x] **COMMIT**: `feat: AppShell passes onMenuClick to MainContent`
 
 ---
 
@@ -180,7 +180,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **Given** the viewport is desktop (matchMedia returns `true` for the desktop query)
 **Then** the hamburger button is NOT in the document
 
-- [ ] **RED**: Write two failing tests
+- [x] **RED**: Write two failing tests
   - Location: `client/src/__tests__/MainContent.test.tsx`
   - Test name: `'renders hamburger button when not at desktop width'`
     - Stub `matchMedia` to `{ matches: false, ... }` before rendering
@@ -191,19 +191,19 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
     - Render with `onMenuClick`
     - Expected: `screen.queryByRole('button', { name: /open sidebar/i })` is null
 
-- [ ] **RUN**: Confirm both tests FAIL
+- [x] **RUN**: Confirm both tests FAIL
 
-- [ ] **GREEN**: In `MainContent.tsx`:
+- [x] **GREEN**: In `MainContent.tsx`:
   - Import `useState`, `useEffect`, and `Menu` from `lucide-react`
   - Add `onMenuClick?: () => void` to `MainContentProps`
   - Add a `const [isDesktop, setIsDesktop] = useState(false)` state driven by a `useEffect` that calls `window.matchMedia('(min-width: 1024px)')` and listens to changes
   - In the channel header `<div>`, render `{!isDesktop && <button aria-label="Open sidebar" type="button" onClick={onMenuClick}><Menu size={24} /></button>}` before the channel name span
 
-- [ ] **RUN**: Confirm both tests PASS
+- [x] **RUN**: Confirm both tests PASS
 
-- [ ] **REFACTOR**: Apply ghost button styles from DESIGN.md (`background: 'transparent'`, `border: 'none'`, `cursor: 'pointer'`, `color: 'var(--color-neutral-600)'`, `minWidth: '44px'`, `minHeight: '44px'`). Verify existing `MainContent` tests still pass — `onMenuClick` is optional so nothing breaks.
+- [x] **REFACTOR**: Apply ghost button styles from DESIGN.md (`background: 'transparent'`, `border: 'none'`, `cursor: 'pointer'`, `color: 'var(--color-neutral-600)'`, `minWidth: '44px'`, `minHeight: '44px'`). Verify existing `MainContent` tests still pass — `onMenuClick` is optional so nothing breaks.
 
-- [ ] **COMMIT**: `feat: hamburger button in channel header, desktop-responsive`
+- [x] **COMMIT**: `feat: hamburger button in channel header, desktop-responsive`
 
 ---
 

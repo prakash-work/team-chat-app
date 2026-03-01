@@ -1,19 +1,32 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChannelResponse } from '../api/channel';
+import { Menu } from 'lucide-react';
 import { getChannelMessages } from '../api/channel';
 import { useSocketStore } from '../store/socketStore';
 import { useMessageStore, type Message } from '../store/messageStore';
 import { useTypingStore } from '../store/typingStore';
 import { useAuthStore } from '../store/authStore';
+import { useChannelStore } from '../store/channelStore';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
 import TypingIndicator from './TypingIndicator';
 
 interface MainContentProps {
   activeChannel: ChannelResponse | null;
+  onMenuClick?: () => void;
 }
 
-export default function MainContent({ activeChannel }: MainContentProps) {
+export default function MainContent({ activeChannel, onMenuClick }: MainContentProps) {
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    setIsDesktop(mediaQuery.matches);
+    const handler = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
   const sendError = useMessageStore((s) => s.sendError);
   const status = useSocketStore((s) => s.status);
   const currentUserId = useAuthStore((s) => s.currentUserId);
@@ -25,6 +38,9 @@ export default function MainContent({ activeChannel }: MainContentProps) {
     const msgHandler = (msg: Message) => {
       useMessageStore.getState().addMessage(msg);
       useMessageStore.getState().setSendError(null);
+      if (msg.channelId !== activeChannel?.id) {
+        useChannelStore.getState().incrementUnread(msg.channelId);
+      }
     };
 
     const errorHandler = (err: { message: string }) => {
@@ -143,14 +159,42 @@ export default function MainContent({ activeChannel }: MainContentProps) {
           padding: '0 var(--space-4)',
           display: 'flex',
           alignItems: 'center',
+          gap: 'var(--space-2)',
         }}
       >
+        {!isDesktop && (
+          <button
+            type="button"
+            aria-label="Open sidebar"
+            onClick={onMenuClick}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'var(--color-neutral-600)',
+              minWidth: '44px',
+              minHeight: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Menu size={24} />
+          </button>
+        )}
         {activeChannel && (
           <span
+            data-testid="channel-name"
             style={{
               fontSize: 'var(--text-md)',
               fontWeight: 'var(--font-semibold)',
               color: 'var(--color-neutral-900)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              flex: 1,
+              minWidth: 0,
             }}
           >
             {activeChannel.name}

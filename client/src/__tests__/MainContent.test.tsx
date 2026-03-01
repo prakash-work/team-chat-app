@@ -5,6 +5,7 @@ import { useSocketStore } from '../store/socketStore';
 import { useMessageStore } from '../store/messageStore';
 import { useTypingStore } from '../store/typingStore';
 import { useAuthStore } from '../store/authStore';
+import { useChannelStore } from '../store/channelStore';
 import { getChannelMessages } from '../api/channel';
 
 vi.mock('socket.io-client');
@@ -16,6 +17,7 @@ const mockChannel = {
   description: null,
   isDefault: true,
   createdAt: '2024-01-01T00:00:00.000Z',
+  unreadCount: 0,
 };
 
 const mockChannel2 = {
@@ -24,6 +26,7 @@ const mockChannel2 = {
   description: null,
   isDefault: false,
   createdAt: '2024-01-01T00:00:00.000Z',
+  unreadCount: 0,
 };
 
 function createFakeSocket() {
@@ -45,6 +48,11 @@ function createFakeSocket() {
 describe('MainContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('1024'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
     useSocketStore.setState({ socket: null, status: 'disconnected' });
     useMessageStore.setState({
       messages: {},
@@ -56,7 +64,28 @@ describe('MainContent', () => {
     });
     useTypingStore.setState({ typing: {} });
     useAuthStore.setState({ currentUserId: 'test-user' });
+    useChannelStore.setState({ channels: [], isLoading: false, error: null, unreadCounts: {} });
     vi.mocked(getChannelMessages).mockResolvedValue({ messages: [], hasMore: false, nextCursor: null });
+  });
+
+  test('renders hamburger button when not at desktop width', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    render(<MainContent activeChannel={mockChannel} onMenuClick={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /open sidebar/i })).toBeInTheDocument();
+  });
+
+  test('does not render hamburger button at desktop width', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('1024'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    render(<MainContent activeChannel={mockChannel} onMenuClick={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /open sidebar/i })).toBeNull();
   });
 
   test('displays the active channel name in the header', () => {
@@ -307,6 +336,52 @@ describe('MainContent', () => {
 
       expect(screen.getByTestId('typing-indicator')).toBeInTheDocument();
     });
+  });
+});
+
+describe('unread count increment', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('1024'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+  });
+
+  test('increments unreadCounts for a non-active channel when message:new arrives', () => {
+    const fakeSocket = createFakeSocket();
+    useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+    useChannelStore.setState({ channels: [], isLoading: false, error: null, unreadCounts: { c2: 1 } });
+
+    render(<MainContent activeChannel={mockChannel} />);
+
+    fakeSocket._emit('message:new', {
+      id: 'm1',
+      channelId: 'c2',
+      content: 'hi',
+      createdAt: '2026-01-01T00:00:00Z',
+      author: { id: 'u1', displayName: 'Bob' },
+    });
+
+    expect(useChannelStore.getState().unreadCounts['c2']).toBe(2);
+  });
+
+  test('does not increment unreadCounts for the active channel when message:new arrives', () => {
+    const fakeSocket = createFakeSocket();
+    useSocketStore.setState({ socket: fakeSocket as any, status: 'connected' });
+    useChannelStore.setState({ channels: [], isLoading: false, error: null, unreadCounts: { c1: 0 } });
+
+    render(<MainContent activeChannel={mockChannel} />);
+
+    fakeSocket._emit('message:new', {
+      id: 'm1',
+      channelId: 'c1',
+      content: 'hi',
+      createdAt: '2026-01-01T00:00:00Z',
+      author: { id: 'u1', displayName: 'Bob' },
+    });
+
+    expect(useChannelStore.getState().unreadCounts['c1']).toBe(0);
   });
 });
 

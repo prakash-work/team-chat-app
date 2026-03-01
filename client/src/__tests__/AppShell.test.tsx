@@ -324,6 +324,30 @@ describe('AppShell', () => {
   });
 
   describe('responsive layout — sidebar state', () => {
+    test('hamburger button in MainContent sets isSidebarOpen to true in AppShell', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      vi.mocked(channelApi.getTeamChannels).mockResolvedValue({ channels: mockChannels });
+
+      render(
+        <MemoryRouter>
+          <AppShell teamId="t1" teamName="My Team" />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('navigation')).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: /open sidebar/i }));
+
+      expect(screen.getByRole('navigation')).toHaveAttribute('data-sidebar-open', 'true');
+    });
+
     test('Sidebar receives isSidebarOpen prop defaulting to false', async () => {
       vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
         matches: query.includes('1024'),
