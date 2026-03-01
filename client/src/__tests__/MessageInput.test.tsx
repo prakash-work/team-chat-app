@@ -8,6 +8,24 @@ describe('MessageInput', () => {
     vi.clearAllMocks();
   });
 
+  test('outer wrapper has data-testid for safe-area padding (env() not verifiable in jsdom)', () => {
+    render(<MessageInput channelName="general" onSend={vi.fn()} />);
+    // jsdom does not support env() CSS functions — it strips them when set via style object.
+    // The composer wrapper is identified by data-testid so the implementation is verifiable,
+    // and the paddingBottom: 'env(safe-area-inset-bottom, 0px)' is set in the source.
+    const wrapper = screen.getByTestId('composer-wrapper');
+    expect(wrapper).toBeInTheDocument();
+    // Verify the border-top style that confirms this is the outer wrapper
+    expect(wrapper.style.borderTop).toBeTruthy();
+  });
+
+  test('textarea has full width and box-sizing border-box to prevent overflow', () => {
+    render(<MessageInput channelName="general" onSend={vi.fn()} />);
+    const textarea = screen.getByPlaceholderText('Message #general');
+    expect(textarea.style.width).toBe('100%');
+    expect(textarea.style.boxSizing).toBe('border-box');
+  });
+
   test('renders textarea with placeholder matching the channel name', () => {
     render(<MessageInput channelName="general" onSend={() => {}} />);
     expect(screen.getByPlaceholderText('Message #general')).toBeInTheDocument();

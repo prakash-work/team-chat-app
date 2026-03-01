@@ -61,7 +61,14 @@ export default function MessageInput({ channelName, onSend, sendError, onTypingS
   };
 
   return (
-    <div style={{ borderTop: '1px solid var(--color-neutral-200)', padding: 'var(--space-3)' }}>
+    <div
+      data-testid="composer-wrapper"
+      style={{
+        borderTop: '1px solid var(--color-neutral-200)',
+        padding: 'var(--space-3)',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+      }}
+    >
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
         <textarea
           placeholder={`Message #${channelName}`}
