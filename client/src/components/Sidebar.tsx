@@ -5,6 +5,7 @@ import ThemeToggle from './ThemeToggle';
 import { useAuthStore } from '../store/authStore';
 import { useSocketStore } from '../store/socketStore';
 import { getInitials, getAvatarColor } from '../utils/avatar';
+import SkeletonRow from './SkeletonRow';
 
 interface SidebarProps {
   teamName: string;
@@ -173,6 +174,13 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
         aria-label="Channels"
         style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-2) 0' }}
       >
+        {isLoading && (
+          <div style={{ padding: 'var(--space-2) var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SkeletonRow key={i} />
+            ))}
+          </div>
+        )}
         {!isLoading && channels.length === 0 && (
           <p
             style={{

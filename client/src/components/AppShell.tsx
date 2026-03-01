@@ -14,14 +14,15 @@ interface AppShellProps {
 export default function AppShell({ teamId, teamName }: AppShellProps) {
   const channels = useChannelStore((s) => s.channels);
   const unreadCounts = useChannelStore((s) => s.unreadCounts);
+  const isLoading = useChannelStore((s) => s.isLoading);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const prevChannelIdRef = useRef<string | null>(null);
   const status = useSocketStore((s) => s.status);
 
   useEffect(() => {
+    useChannelStore.getState().setLoading(true);
     getTeamChannels(teamId).then(({ channels: loaded }) => {
       useChannelStore.getState().setChannels(loaded);
       const counts: Record<string, number> = Object.fromEntries(
@@ -30,7 +31,8 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
       useChannelStore.getState().setUnreadCounts(counts);
       const defaultChannel = loaded.find((c) => c.isDefault) ?? loaded[0] ?? null;
       setActiveChannelId(defaultChannel?.id ?? null);
-      setLoading(false);
+    }).finally(() => {
+      useChannelStore.getState().setLoading(false);
     });
   }, [teamId]);
 
@@ -93,10 +95,6 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
 
-  if (loading) {
-    return <div role="status">Loading...</div>;
-  }
-
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
       <Sidebar
@@ -108,6 +106,7 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
         unreadCounts={unreadCounts}
         isSidebarOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        isLoading={isLoading}
       />
       <MainContent activeChannel={activeChannel} onMenuClick={() => setIsSidebarOpen(true)} />
       <aside style={{ display: 'none' }} />

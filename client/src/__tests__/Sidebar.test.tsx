@@ -64,6 +64,23 @@ describe('Sidebar', () => {
     expect(el.style.color).toBe('var(--color-neutral-400)');
   });
 
+  test('shows 4 skeleton rows when isLoading is true', () => {
+    render(
+      <Sidebar
+        teamName="My Team"
+        channels={[]}
+        activeChannelId={null}
+        onChannelSelect={() => {}}
+        onNewChannel={() => {}}
+        unreadCounts={{}}
+        isLoading={true}
+      />
+    );
+    expect(screen.getAllByTestId('skeleton-row')).toHaveLength(4);
+    expect(screen.queryByText('general')).toBeNull();
+    expect(screen.queryByText('No channels yet')).toBeNull();
+  });
+
   test('displays the team name', () => {
     render(
       <Sidebar

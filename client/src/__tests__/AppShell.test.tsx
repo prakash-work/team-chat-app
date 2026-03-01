@@ -121,7 +121,19 @@ describe('AppShell', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getAllByTestId('skeleton-row').length).toBeGreaterThanOrEqual(4);
+  });
+
+  test('Sidebar receives isLoading from channelStore and shows skeletons while loading', async () => {
+    vi.mocked(channelApi.getTeamChannels).mockImplementation(() => new Promise(() => {}));
+
+    render(
+      <MemoryRouter>
+        <AppShell teamId="t1" teamName="My Team" />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByTestId('skeleton-row').length).toBeGreaterThanOrEqual(4);
   });
 
   test('ThemeToggle is present in the AppShell UI', async () => {
