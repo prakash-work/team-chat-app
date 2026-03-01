@@ -285,6 +285,36 @@ describe('Sidebar', () => {
       expect(onClose).toHaveBeenCalledOnce();
     });
 
+    test('Tab key cycles focus within the open sidebar overlay and does not escape', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      const { container } = render(
+        <>
+          <Sidebar {...defaultProps} isSidebarOpen={true} onClose={vi.fn()} />
+          <button data-testid="outside">Outside</button>
+        </>
+      );
+
+      // Get all focusable elements inside the nav
+      const nav = screen.getByRole('navigation');
+      const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+      const focusableElements = Array.from(nav.querySelectorAll<HTMLElement>(focusableSelector));
+      expect(focusableElements.length).toBeGreaterThan(0);
+
+      // Focus the first focusable element inside the sidebar
+      focusableElements[0].focus();
+
+      // Tab through all elements in the sidebar
+      for (let i = 0; i < focusableElements.length + 1; i++) {
+        await user.tab();
+        expect(document.activeElement).not.toBe(container.querySelector('[data-testid="outside"]'));
+      }
+    });
+
     test('Escape key does not call onClose when sidebar is closed', async () => {
       const user = userEvent.setup();
       vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({

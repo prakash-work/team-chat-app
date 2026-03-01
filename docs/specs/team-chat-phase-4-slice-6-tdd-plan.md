@@ -453,7 +453,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the user presses Tab repeatedly from inside the sidebar
 **Then** focus cycles through focusable elements inside the sidebar and does not reach elements outside it
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'Tab key cycles focus within the open sidebar overlay and does not escape'`
   - Stub matchMedia non-desktop, render with `isSidebarOpen={true}`, with at least two channels (to have multiple focusable options)
@@ -462,19 +462,19 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
   - Press Tab enough times to cycle through all focusable elements in the sidebar
   - Assert: `document.activeElement` is never the outside button — it is always one of the elements inside `<nav>`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: In `Sidebar.tsx`, add a `useEffect` that, when `isSidebarOpen` is true, registers a `keydown` listener on the sidebar `<nav>` element (via a `useRef`). When `key === 'Tab'`:
+- [x] **GREEN**: In `Sidebar.tsx`, add a `useEffect` that, when `isSidebarOpen` is true, registers a `keydown` listener on the sidebar `<nav>` element (via a `useRef`). When `key === 'Tab'`:
   - Query all focusable elements inside the nav: `'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'`
   - If `!shiftKey` and the focused element is the last one, `event.preventDefault()` and focus the first
   - If `shiftKey` and the focused element is the first one, `event.preventDefault()` and focus the last
   Clean up on unmount or when `isSidebarOpen` changes.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: The focus trap is an inline utility — no external library. Confirm the focusable selector covers all interactive elements present in the sidebar (channel options use `role="option"` with `onClick`, not `tabIndex` by default — if needed, add `tabIndex={0}` to each channel option `<div>` inside the sidebar so they participate in the trap).
+- [x] **REFACTOR**: The focus trap is an inline utility — no external library. Confirm the focusable selector covers all interactive elements present in the sidebar (channel options use `role="option"` with `onClick`, not `tabIndex` by default — if needed, add `tabIndex={0}` to each channel option `<div>` inside the sidebar so they participate in the trap).
 
-- [ ] **COMMIT**: `feat: focus trap inside open sidebar overlay`
+- [x] **COMMIT**: `feat: focus trap inside open sidebar overlay`
 
 ---
 

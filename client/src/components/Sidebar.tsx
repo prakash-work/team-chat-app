@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import type { ChannelResponse } from '../api/channel';
 import ThemeToggle from './ThemeToggle';
@@ -17,9 +17,12 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
+const FOCUSABLE_SELECTOR = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
 export default function Sidebar({ teamName, channels, activeChannelId, onChannelSelect, onNewChannel, unreadCounts = {}, isSidebarOpen = false, onClose }: SidebarProps) {
   const [isDesktop, setIsDesktop] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
   const displayName = useAuthStore((s) => s.displayName);
   const status = useSocketStore((s) => s.status);
 
@@ -29,6 +32,25 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose?.();
+        return;
+      }
+
+      if (event.key === 'Tab' && navRef.current) {
+        const focusable = Array.from(
+          navRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusable.length === 0) return;
+
+        const firstEl = focusable[0];
+        const lastEl = focusable[focusable.length - 1];
+
+        if (!event.shiftKey && document.activeElement === lastEl) {
+          event.preventDefault();
+          firstEl.focus();
+        } else if (event.shiftKey && document.activeElement === firstEl) {
+          event.preventDefault();
+          lastEl.focus();
+        }
       }
     };
 
@@ -105,6 +127,7 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
         />
       )}
       <nav
+        ref={navRef}
         data-sidebar-open={String(isSidebarOpen)}
         style={navStyle}
       >
@@ -156,6 +179,7 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
               key={channel.id}
               role="option"
               aria-selected={isActive}
+              tabIndex={0}
               onClick={() => onChannelSelect(channel.id)}
               style={{
                 display: 'flex',
