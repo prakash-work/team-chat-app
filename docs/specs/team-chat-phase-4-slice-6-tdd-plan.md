@@ -271,7 +271,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the component mounts
 **Then** the `<nav>` is visible in the DOM, has `position: 'static'` (or no `position: fixed`), and has `width: '240px'`
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'renders as a static 240px panel at desktop width'`
   - Stub `matchMedia` to `{ matches: true, ... }` (desktop)
@@ -280,15 +280,15 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
   - Assert: the nav element does NOT have `position: fixed` in its inline style (i.e. `el.style.position` is not `'fixed'`)
   - Assert: `el.style.width` is `'240px'`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: In `Sidebar.tsx`, add a `const [isDesktop, setIsDesktop] = useState(false)` driven by the same `matchMedia('(min-width: 1024px)')` pattern as in `MainContent`. When `isDesktop`, render the `<nav>` with `position: 'static'` (or omit position), `width: '240px'`. When not desktop, apply overlay styles based on `isSidebarOpen`.
+- [x] **GREEN**: In `Sidebar.tsx`, add a `const [isDesktop, setIsDesktop] = useState(false)` driven by the same `matchMedia('(min-width: 1024px)')` pattern as in `MainContent`. When `isDesktop`, render the `<nav>` with `position: 'static'` (or omit position), `width: '240px'`. When not desktop, apply overlay styles based on `isSidebarOpen`.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Verify all existing Sidebar tests still pass — none of them set up `matchMedia`, so the stub defaults to `matches: false`. Add `vi.stubGlobal('matchMedia', ...)` in `beforeEach` for the Sidebar test file to make the default explicit. Existing tests can stub to `{ matches: true }` (desktop) since they don't test responsive behavior.
+- [x] **REFACTOR**: Verify all existing Sidebar tests still pass — none of them set up `matchMedia`, so the stub defaults to `matches: false`. Add `vi.stubGlobal('matchMedia', ...)` in `beforeEach` for the Sidebar test file to make the default explicit. Existing tests can stub to `{ matches: true }` (desktop) since they don't test responsive behavior.
 
-- [ ] **COMMIT**: `feat: Sidebar renders static 240px panel at desktop width`
+- [x] **COMMIT**: `feat: Sidebar renders static 240px panel at desktop width`
 
 ---
 
@@ -298,7 +298,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the component mounts
 **Then** the sidebar overlay is present in the DOM but translated off-screen (`transform: 'translateX(-100%)'`); no backdrop is rendered
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'renders off-screen overlay when closed at non-desktop width'`
   - Stub `matchMedia` to `{ matches: false, ... }` (non-desktop)
@@ -307,19 +307,19 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
   - Assert: the nav element has `transform: 'translateX(-100%)'` in its inline style
   - Assert: `screen.queryByTestId('sidebar-backdrop')` is null (no backdrop when closed)
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: When `!isDesktop && !isSidebarOpen`, apply:
+- [x] **GREEN**: When `!isDesktop && !isSidebarOpen`, apply:
   - `position: 'fixed'`, `top: 0`, `left: 0`, `height: '100vh'`, `zIndex: 50`
   - `transform: 'translateX(-100%)'`
   - `transition: 'transform 200ms ease-out'`
   - Width: read from a helper — tablet (future Behavior 9) will differ from mobile, but for now use `width: '280px'` as a safe default
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None yet — the tablet vs. mobile width distinction comes in Behavior 9.
+- [x] **REFACTOR**: None yet — the tablet vs. mobile width distinction comes in Behavior 9.
 
-- [ ] **COMMIT**: `feat: Sidebar overlay hidden off-screen when closed`
+- [x] **COMMIT**: `feat: Sidebar overlay hidden off-screen when closed`
 
 ---
 
@@ -332,7 +332,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **Given** the viewport is mobile (<768px)
 **Then** the `<nav>` has `transform: 'translateX(0)'` and `width: '100vw'`
 
-- [ ] **RED**: Write two failing tests
+- [x] **RED**: Write two failing tests
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'overlay sidebar is visible with 280px width at tablet width when open'`
     - Stub matchMedia: `{ matches: query.includes('1024') ? false : query.includes('768') }` (matches `(min-width: 768px)` but not `(min-width: 1024px)`)
@@ -343,17 +343,17 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
     - Render with `isSidebarOpen={true}`
     - Assert: nav style has `transform: 'translateX(0)'` and `width: '100vw'`
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: Track two matchMedia states in `Sidebar.tsx`: `isDesktop` (≥1024px) and `isTablet` (≥768px but <1024px). When `!isDesktop && isSidebarOpen`:
+- [x] **GREEN**: Track two matchMedia states in `Sidebar.tsx`: `isDesktop` (≥1024px) and `isTablet` (≥768px but <1024px). When `!isDesktop && isSidebarOpen`:
   - Width: `isTablet ? '280px' : '100vw'`
   - Transform: `'translateX(0)'`
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Extract the width calculation to a named variable or helper comment for clarity. Verify Behavior 8's test (closed → off-screen) still passes.
+- [x] **REFACTOR**: Extract the width calculation to a named variable or helper comment for clarity. Verify Behavior 8's test (closed → off-screen) still passes.
 
-- [ ] **COMMIT**: `feat: Sidebar overlay correct width at tablet and mobile when open`
+- [x] **COMMIT**: `feat: Sidebar overlay correct width at tablet and mobile when open`
 
 ---
 
@@ -366,7 +366,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the user clicks the backdrop
 **Then** `onClose` is called
 
-- [ ] **RED**: Write two failing tests
+- [x] **RED**: Write two failing tests
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'renders a backdrop behind the open sidebar overlay'`
     - Stub matchMedia non-desktop, render with `isSidebarOpen={true}`
@@ -376,20 +376,20 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
     - `await user.click(screen.getByTestId('sidebar-backdrop'))`
     - Assert: `expect(onClose).toHaveBeenCalledOnce()`
 
-- [ ] **RUN**: Confirm tests FAIL
+- [x] **RUN**: Confirm tests FAIL
 
-- [ ] **GREEN**: In `Sidebar.tsx`, when `!isDesktop && isSidebarOpen`, render a `<div>` before the `<nav>`:
+- [x] **GREEN**: In `Sidebar.tsx`, when `!isDesktop && isSidebarOpen`, render a `<div>` before the `<nav>`:
   ```
   data-testid="sidebar-backdrop"
   onClick={onClose}
   style: position fixed, inset 0, background var(--color-overlay), zIndex 49
   ```
 
-- [ ] **RUN**: Confirm tests PASS
+- [x] **RUN**: Confirm tests PASS
 
-- [ ] **REFACTOR**: Ensure the backdrop and sidebar are wrapped in a React Fragment or a containing `<div>` if needed. The `<nav>` must have a higher `zIndex` (50) than the backdrop (49) so the sidebar renders on top.
+- [x] **REFACTOR**: Ensure the backdrop and sidebar are wrapped in a React Fragment or a containing `<div>` if needed. The `<nav>` must have a higher `zIndex` (50) than the backdrop (49) so the sidebar renders on top.
 
-- [ ] **COMMIT**: `feat: Sidebar overlay backdrop renders and closes on tap`
+- [x] **COMMIT**: `feat: Sidebar overlay backdrop renders and closes on tap`
 
 ---
 
@@ -542,22 +542,22 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the component mounts
 **Then** the `<nav>` element has `transition: 'transform 200ms ease-out'` in its inline style
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'sidebar nav has 200ms ease-out transform transition in overlay mode'`
   - Stub matchMedia non-desktop, render with any `isSidebarOpen` value
   - Get `screen.getByRole('navigation')`
   - Assert: `expect(el.style.transition).toContain('transform')` and `expect(el.style.transition).toContain('200ms')` and `expect(el.style.transition).toContain('ease-out')`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: In `Sidebar.tsx`, when `!isDesktop`, include `transition: 'transform 200ms ease-out'` in the `<nav>` inline style. This applies to both open and closed states so the animation runs in both directions.
+- [x] **GREEN**: In `Sidebar.tsx`, when `!isDesktop`, include `transition: 'transform 200ms ease-out'` in the `<nav>` inline style. This applies to both open and closed states so the animation runs in both directions.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Add a comment noting that `prefers-reduced-motion: reduce` disables this transition via a CSS `@media` rule in the app's global stylesheet — the inline style sets the default, the media query override is a CSS-level concern not verifiable in jsdom. This mirrors the same pattern used in `AvatarPopover` from Slice 5.
+- [x] **REFACTOR**: Add a comment noting that `prefers-reduced-motion: reduce` disables this transition via a CSS `@media` rule in the app's global stylesheet — the inline style sets the default, the media query override is a CSS-level concern not verifiable in jsdom. This mirrors the same pattern used in `AvatarPopover` from Slice 5.
 
-- [ ] **COMMIT**: `feat: sidebar slide-in transition 200ms ease-out`
+- [x] **COMMIT**: `feat: sidebar slide-in transition 200ms ease-out`
 
 ---
 

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import type { ChannelResponse } from '../api/channel';
 import ThemeToggle from './ThemeToggle';
@@ -17,22 +18,81 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ teamName, channels, activeChannelId, onChannelSelect, onNewChannel, unreadCounts = {}, isSidebarOpen = false, onClose }: SidebarProps) {
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const displayName = useAuthStore((s) => s.displayName);
   const status = useSocketStore((s) => s.status);
 
-  return (
-    <nav
-      data-sidebar-open={String(isSidebarOpen)}
-      style={{
+  useEffect(() => {
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    const tabletQuery = window.matchMedia('(min-width: 768px)');
+    setIsDesktop(desktopQuery.matches);
+    setIsTablet(tabletQuery.matches && !desktopQuery.matches);
+
+    const desktopHandler = (e: MediaQueryListEvent) => {
+      setIsDesktop(e.matches);
+      setIsTablet(tabletQuery.matches && !e.matches);
+    };
+    const tabletHandler = (e: MediaQueryListEvent) => {
+      setIsTablet(e.matches && !desktopQuery.matches);
+    };
+
+    desktopQuery.addEventListener('change', desktopHandler);
+    tabletQuery.addEventListener('change', tabletHandler);
+    return () => {
+      desktopQuery.removeEventListener('change', desktopHandler);
+      tabletQuery.removeEventListener('change', tabletHandler);
+    };
+  }, []);
+
+  // Width for overlay: tablet=280px, mobile=100vw
+  const overlayWidth = isTablet ? '280px' : '100vw';
+
+  const navStyle = isDesktop
+    ? {
+        position: 'static' as const,
         width: '240px',
         minWidth: '240px',
         background: 'var(--color-surface-sunken)',
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: 'column' as const,
         height: '100%',
         overflow: 'hidden',
-      }}
-    >
+      }
+    : {
+        position: 'fixed' as const,
+        top: 0,
+        left: 0,
+        width: overlayWidth,
+        height: '100vh',
+        zIndex: 50,
+        background: 'var(--color-surface-sunken)',
+        display: 'flex',
+        flexDirection: 'column' as const,
+        overflow: 'hidden',
+        // prefers-reduced-motion: reduce disables this transition via CSS @media rule in global stylesheet
+        transition: 'transform 200ms ease-out',
+        transform: isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
+      };
+
+  return (
+    <>
+      {!isDesktop && isSidebarOpen && (
+        <div
+          data-testid="sidebar-backdrop"
+          onClick={onClose}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'var(--color-overlay)',
+            zIndex: 49,
+          }}
+        />
+      )}
+      <nav
+        data-sidebar-open={String(isSidebarOpen)}
+        style={navStyle}
+      >
       <div
         style={{
           padding: 'var(--space-4)',
@@ -168,5 +228,6 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
         <ThemeToggle />
       </div>
     </nav>
+    </>
   );
 }
