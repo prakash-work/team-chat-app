@@ -221,6 +221,7 @@ export default function MainContent({ activeChannel, onMenuClick }: MainContentP
         sendError={sendError}
         onTypingStart={handleTypingStart}
         onTypingStop={handleTypingStop}
+        isConnected={status === 'connected'}
       />
     </main>
   );

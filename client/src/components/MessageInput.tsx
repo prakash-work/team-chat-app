@@ -7,9 +7,10 @@ interface MessageInputProps {
   sendError?: string | null;
   onTypingStart?: () => void;
   onTypingStop?: () => void;
+  isConnected?: boolean;
 }
 
-export default function MessageInput({ channelName, onSend, sendError, onTypingStart, onTypingStop }: MessageInputProps) {
+export default function MessageInput({ channelName, onSend, sendError, onTypingStart, onTypingStop, isConnected = true }: MessageInputProps) {
   const [content, setContent] = useState('');
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
@@ -92,7 +93,7 @@ export default function MessageInput({ channelName, onSend, sendError, onTypingS
         <button
           aria-label="Send"
           onClick={handleSend}
-          disabled={content.trim() === ''}
+          disabled={content.trim() === '' || !isConnected}
           style={{
             background: 'var(--color-primary-500)',
             color: '#FFFFFF',
@@ -100,8 +101,8 @@ export default function MessageInput({ channelName, onSend, sendError, onTypingS
             borderRadius: 'var(--radius-md)',
             width: '36px',
             height: '36px',
-            cursor: content.trim() === '' ? 'not-allowed' : 'pointer',
-            opacity: content.trim() === '' ? 0.5 : 1,
+            cursor: (content.trim() === '' || !isConnected) ? 'not-allowed' : 'pointer',
+            opacity: (content.trim() === '' || !isConnected) ? 0.5 : 1,
             flexShrink: 0,
             display: 'flex',
             alignItems: 'center',

@@ -89,6 +89,30 @@ describe('MessageInput', () => {
     expect(screen.getByText('Message too long')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Message #general')).toHaveValue('Some content');
   });
+
+  test('send button is disabled with 0.5 opacity when isConnected is false', () => {
+    render(<MessageInput channelName="general" onSend={vi.fn()} isConnected={false} />);
+    const button = screen.getByRole('button', { name: /send/i });
+    expect(button).toBeDisabled();
+    expect(button.style.opacity).toBe('0.5');
+  });
+
+  test('textarea remains editable when isConnected is false', () => {
+    render(<MessageInput channelName="general" onSend={vi.fn()} isConnected={false} />);
+    const textarea = screen.getByRole('textbox');
+    expect(textarea).not.toBeDisabled();
+  });
+
+  test('send button is re-enabled when isConnected changes to true and content is present', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<MessageInput channelName="general" onSend={vi.fn()} isConnected={false} />);
+    const textarea = screen.getByRole('textbox');
+    await user.type(textarea, 'Hello');
+    const button = screen.getByRole('button', { name: /send/i });
+    expect(button).toBeDisabled();
+    rerender(<MessageInput channelName="general" onSend={vi.fn()} isConnected={true} />);
+    expect(button).not.toBeDisabled();
+  });
 });
 
 describe('typing event emission', () => {

@@ -331,6 +331,13 @@ describe('MainContent', () => {
     expect(screen.getByText('Connection lost. Reconnecting...')).toBeInTheDocument();
   });
 
+  test('send button is disabled when socket status is not connected', () => {
+    useSocketStore.setState({ status: 'disconnected', reconnecting: false, hasConnected: false, socket: null });
+    render(<MainContent activeChannel={mockChannel} />);
+    const sendButton = screen.getByRole('button', { name: /send/i });
+    expect(sendButton).toBeDisabled();
+  });
+
   describe('typing indicator socket events', () => {
     test('sets typing entry in typingStore when typing:start socket event is received', () => {
       const fakeSocket = createFakeSocket();
