@@ -3,6 +3,7 @@ import { useMessageStore, type Message } from '../store/messageStore';
 import { formatTimestamp, formatAbsoluteTimestamp } from '../utils/formatTimestamp';
 import { getInitials, getAvatarColor } from '../utils/avatar';
 import AvatarPopover from './AvatarPopover';
+import MessageSkeleton from './MessageSkeleton';
 
 interface MessageListProps {
   channelId: string;
@@ -82,16 +83,10 @@ export default function MessageList({ channelId, channelName = '', onRetry, onLo
       onScroll={handleScroll}
     >
       {isLoadingHistory && (
-        <div
-          role="status"
-          style={{
-            textAlign: 'center',
-            fontSize: 'var(--text-sm)',
-            color: 'var(--color-neutral-400)',
-            padding: 'var(--space-2)',
-          }}
-        >
-          Loading older messages...
+        <div role="status" aria-label="Loading messages">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <MessageSkeleton key={i} />
+          ))}
         </div>
       )}
 

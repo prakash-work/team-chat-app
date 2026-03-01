@@ -53,6 +53,29 @@ describe('MessageList', () => {
     expect(screen.queryByText(/This is the beginning of/)).toBeNull();
   });
 
+  test('shows skeleton rows when historyLoading is true, not the loading text', () => {
+    useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: true }, historyError: {}, hasMore: {}, cursors: {} });
+    render(<MessageList channelId="c1" channelName="general" />);
+    const skeletonAvatars = screen.getAllByTestId('skeleton-avatar');
+    expect(skeletonAvatars.length).toBeGreaterThanOrEqual(4);
+    expect(skeletonAvatars.length).toBeLessThanOrEqual(5);
+    expect(screen.queryByText(/loading older messages/i)).toBeNull();
+  });
+
+  test('skeleton rows are removed immediately when messages arrive', () => {
+    useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: true }, historyError: {}, hasMore: {}, cursors: {} });
+    render(<MessageList channelId="c1" channelName="general" />);
+    expect(screen.getAllByTestId('skeleton-avatar').length).toBeGreaterThan(0);
+    act(() => {
+      useMessageStore.setState({
+        historyLoading: { c1: false },
+        messages: { c1: [{ id: 'm1', channelId: 'c1', content: 'Hello world', createdAt: '2024-01-01T00:00:00.000Z', author: { id: 'u1', displayName: 'Alice' } }] },
+      });
+    });
+    expect(screen.queryByTestId('skeleton-avatar')).toBeNull();
+    expect(screen.getByText('Hello world')).toBeInTheDocument();
+  });
+
   test('renders messages for the given channelId from messageStore', () => {
     render(<MessageList channelId="c1" />);
     expect(screen.getByText('Hello world')).toBeInTheDocument();
@@ -144,7 +167,7 @@ describe('MessageList', () => {
       render(<MessageList channelId="c1" />);
 
       expect(screen.getByRole('status')).toBeInTheDocument();
-      expect(screen.getByText(/loading older messages/i)).toBeInTheDocument();
+      expect(screen.getAllByTestId('skeleton-avatar').length).toBeGreaterThan(0);
     });
 
     test('does not show loading indicator when hasMore is false', () => {
