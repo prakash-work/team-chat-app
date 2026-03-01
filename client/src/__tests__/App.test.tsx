@@ -4,6 +4,7 @@ import App from '../App';
 import * as authApi from '../api/auth';
 import * as teamApi from '../api/team';
 import * as channelApi from '../api/channel';
+import { useAuthStore } from '../store/authStore';
 
 vi.mock('../api/auth');
 vi.mock('../api/team');
@@ -15,26 +16,36 @@ const { mockConnect, mockDisconnect } = vi.hoisted(() => ({
   mockDisconnect: vi.fn(),
 }));
 
-vi.mock('../store/socketStore', () => ({
-  useSocketStore: {
-    getState: () => ({
-      connect: mockConnect,
-      disconnect: mockDisconnect,
-      socket: null,
-      status: 'disconnected',
-    }),
-    setState: vi.fn(),
-    subscribe: vi.fn(),
-  },
-}));
+vi.mock('../store/socketStore', () => {
+  const storeState = {
+    connect: mockConnect,
+    disconnect: mockDisconnect,
+    socket: null,
+    status: 'disconnected',
+  };
+  const useSocketStore = vi.fn((selector?: (s: typeof storeState) => unknown) => {
+    if (typeof selector === 'function') return selector(storeState);
+    return storeState;
+  });
+  useSocketStore.getState = () => storeState;
+  useSocketStore.setState = vi.fn();
+  useSocketStore.subscribe = vi.fn();
+  return { useSocketStore };
+});
 
 describe('App bootstrap', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/');
     vi.clearAllMocks();
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('1024'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    useAuthStore.setState({ currentUserId: '', displayName: '' });
   });
 
-  test('redirects to /create-team when authenticated user has no team', async () => {
+  test('renders NoTeamPage when authenticated user has no team', async () => {
     vi.mocked(authApi.getCurrentUser).mockResolvedValue({
       user: { id: 'u1', email: 'test@test.com', displayName: 'Test', createdAt: new Date().toISOString() },
     });
@@ -43,7 +54,8 @@ describe('App bootstrap', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /create your team/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /create a team/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /join with a code/i })).toBeInTheDocument();
     });
   });
 
@@ -100,6 +112,24 @@ describe('App bootstrap', () => {
       expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
     });
     expect(mockConnect).not.toHaveBeenCalled();
+  });
+
+  test('sets displayName in authStore after successful auth check', async () => {
+    vi.mocked(authApi.getCurrentUser).mockResolvedValue({
+      user: { id: 'u1', email: 'test@test.com', displayName: 'Alice', createdAt: new Date().toISOString() },
+    });
+    vi.mocked(teamApi.getUserTeam).mockResolvedValue({
+      team: { id: '1', name: 'My Team', createdAt: new Date().toISOString(), ownerId: 'u1' },
+    });
+    vi.mocked(channelApi.getTeamChannels).mockResolvedValue({ channels: [] });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(mockConnect).toHaveBeenCalledOnce();
+    });
+
+    expect(useAuthStore.getState().displayName).toBe('Alice');
   });
 
   test('disconnects socket when Bootstrap component unmounts', async () => {

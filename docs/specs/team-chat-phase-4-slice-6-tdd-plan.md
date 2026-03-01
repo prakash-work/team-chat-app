@@ -612,10 +612,10 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 
 ## Final Check
 
-- [ ] **Run full client test suite**: `cd client && npx vitest run` — all tests pass
-- [ ] **TypeScript check**: `cd client && npx tsc --noEmit` — no errors
-- [ ] **Review test names**: Read them top to bottom — do they describe each behavior unambiguously?
-- [ ] **Review implementation**: No raw hex/rgb values in modified components. All three components (`AppShell.tsx`, `Sidebar.tsx`, `MainContent.tsx`) reference only CSS variables for color. The hamburger button has `type="button"`. The focus trap `useEffect` is cleaned up on unmount. The `matchMedia` listener is removed on cleanup.
+- [x] **Run full client test suite**: `cd client && npx vitest run` — all tests pass
+- [x] **TypeScript check**: `cd client && npx tsc --noEmit` — no errors
+- [x] **Review test names**: Read them top to bottom — do they describe each behavior unambiguously?
+- [x] **Review implementation**: No raw hex/rgb values in modified components. All three components (`AppShell.tsx`, `Sidebar.tsx`, `MainContent.tsx`) reference only CSS variables for color. The hamburger button has `type="button"`. The focus trap `useEffect` is cleaned up on unmount. The `matchMedia` listener is removed on cleanup.
 
 ## Test Summary
 
