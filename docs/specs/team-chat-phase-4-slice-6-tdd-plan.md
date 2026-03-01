@@ -240,24 +240,24 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the component mounts
 **Then** the channel name span has `overflow: 'hidden'`, `textOverflow: 'ellipsis'`, `whiteSpace: 'nowrap'` in its inline styles
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/MainContent.test.tsx`
   - Test name: `'channel name span has ellipsis overflow styles'`
   - Render with `activeChannel` having `name: 'this-is-a-very-long-channel-name-that-will-overflow'`
   - Get the span containing the channel name (use `data-testid="channel-name"` — add this attribute in the implementation)
   - Assert: `expect(el.style.overflow).toBe('hidden')` and `expect(el.style.textOverflow).toBe('ellipsis')` and `expect(el.style.whiteSpace).toBe('nowrap')`
 
-- [ ] **RED**: Also test that a long name is rendered as text and not cut in the DOM (jsdom does not truncate visually, but the style must be set)
+- [x] **RED**: Also test that a long name is rendered as text and not cut in the DOM (jsdom does not truncate visually, but the style must be set)
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: In `MainContent.tsx`, add `data-testid="channel-name"` to the channel name `<span>` and add `overflow: 'hidden'`, `textOverflow: 'ellipsis'`, `whiteSpace: 'nowrap'` to its inline style.
+- [x] **GREEN**: In `MainContent.tsx`, add `data-testid="channel-name"` to the channel name `<span>` and add `overflow: 'hidden'`, `textOverflow: 'ellipsis'`, `whiteSpace: 'nowrap'` to its inline style.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: The channel name span should also have `flex: 1` and `minWidth: 0` so it shrinks when the hamburger button is present (otherwise ellipsis does not activate). Verify existing test `'displays the active channel name in the header'` still passes.
+- [x] **REFACTOR**: The channel name span should also have `flex: 1` and `minWidth: 0` so it shrinks when the hamburger button is present (otherwise ellipsis does not activate). Verify existing test `'displays the active channel name in the header'` still passes.
 
-- [ ] **COMMIT**: `feat: channel name truncated with ellipsis in header`
+- [x] **COMMIT**: `feat: channel name truncated with ellipsis in header`
 
 ---
 

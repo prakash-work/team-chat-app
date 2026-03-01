@@ -89,6 +89,21 @@ describe('MainContent', () => {
     expect(screen.queryByRole('button', { name: /open sidebar/i })).toBeNull();
   });
 
+  test('channel name span has ellipsis overflow styles', () => {
+    const longNameChannel = { ...mockChannel, name: 'this-is-a-very-long-channel-name-that-will-overflow' };
+    render(<MainContent activeChannel={longNameChannel} />);
+    const el = screen.getByTestId('channel-name');
+    expect(el.style.overflow).toBe('hidden');
+    expect(el.style.textOverflow).toBe('ellipsis');
+    expect(el.style.whiteSpace).toBe('nowrap');
+  });
+
+  test('long channel name is rendered as text content (not truncated in DOM)', () => {
+    const longNameChannel = { ...mockChannel, name: 'this-is-a-very-long-channel-name-that-will-overflow' };
+    render(<MainContent activeChannel={longNameChannel} />);
+    expect(screen.getByTestId('channel-name')).toHaveTextContent('this-is-a-very-long-channel-name-that-will-overflow');
+  });
+
   test('clicking hamburger button calls onMenuClick', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
