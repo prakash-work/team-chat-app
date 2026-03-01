@@ -1,10 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMessageStore, type Message } from '../store/messageStore';
+import { formatTimestamp, formatAbsoluteTimestamp } from '../utils/formatTimestamp';
+import { getInitials, getAvatarColor } from '../utils/avatar';
+import AvatarPopover from './AvatarPopover';
 
 interface MessageListProps {
   channelId: string;
   onRetry?: () => void;
   onLoadMore?: () => void;
+}
+
+interface ActivePopover {
+  authorId: string;
+  displayName: string;
+  anchorRef: React.RefObject<HTMLElement>;
 }
 
 function isCollapsed(msg: Message, prev: Message | undefined): boolean {
@@ -19,7 +28,15 @@ export default function MessageList({ channelId, onRetry, onLoadMore }: MessageL
   const error = useMessageStore((s) => s.historyError[channelId] ?? null);
   const hasMore = useMessageStore((s) => s.hasMore[channelId] ?? false);
 
+  const [now, setNow] = useState(new Date());
+  const [activePopover, setActivePopover] = useState<ActivePopover | null>(null);
+  const lastAvatarButtonRef = useRef<HTMLButtonElement | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
@@ -30,6 +47,31 @@ export default function MessageList({ channelId, onRetry, onLoadMore }: MessageL
       onLoadMore?.();
     }
   };
+
+  function handleAvatarPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    // Stop propagation so AvatarPopover's outside-click handler does not fire
+    // before the click handler can evaluate the toggle condition.
+    event.stopPropagation();
+  }
+
+  function handleAvatarClick(
+    event: React.MouseEvent<HTMLButtonElement>,
+    author: Message['author']
+  ) {
+    if (activePopover?.authorId === author.id) {
+      setActivePopover(null);
+      return;
+    }
+    const buttonEl = event.currentTarget;
+    lastAvatarButtonRef.current = buttonEl;
+    const anchorRef: React.RefObject<HTMLElement> = { current: buttonEl };
+    setActivePopover({ authorId: author.id, displayName: author.displayName, anchorRef });
+  }
+
+  function handlePopoverClose() {
+    setActivePopover(null);
+    lastAvatarButtonRef.current?.focus();
+  }
 
   return (
     <div
@@ -87,29 +129,52 @@ export default function MessageList({ channelId, onRetry, onLoadMore }: MessageL
             }}
           >
             {!collapsed && (
-              <div
+              <button
+                type="button"
+                aria-label={`${message.author.displayName}'s avatar`}
+                onPointerDown={handleAvatarPointerDown}
+                onClick={(e) => handleAvatarClick(e, message.author)}
                 style={{
                   width: '32px',
                   height: '32px',
                   borderRadius: 'var(--radius-full)',
-                  background: 'var(--color-neutral-300)',
+                  background: getAvatarColor(message.author.displayName),
                   flexShrink: 0,
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  fontWeight: 'var(--font-semibold)',
+                  fontSize: 'var(--text-xs)',
                 }}
+              >
+                {getInitials(message.author.displayName)}
+              </button>
+            )}
+            {collapsed && (
+              <div
+                data-testid="collapsed-spacer"
+                style={{ width: '32px', flexShrink: 0 }}
               />
             )}
-            {collapsed && <div style={{ width: '32px', flexShrink: 0 }} />}
             <div>
               {!collapsed && (
                 <div>
                   <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-semibold)', color: 'var(--color-neutral-900)' }}>
                     {message.author.displayName}
                   </span>
-                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-400)', marginLeft: 'var(--space-2)' }}>
-                    {new Date(message.createdAt).toLocaleTimeString()}
+                  <span data-testid="message-timestamp" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-400)', marginLeft: 'var(--space-2)' }}>
+                    {formatTimestamp(message.createdAt, now)}
                   </span>
                 </div>
               )}
-              <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-neutral-800)', marginTop: 'var(--space-1)' }}>
+              <p
+                title={collapsed ? formatAbsoluteTimestamp(message.createdAt) : undefined}
+                style={{ fontSize: 'var(--text-base)', color: 'var(--color-neutral-800)', marginTop: 'var(--space-1)' }}
+              >
                 {message.content}
               </p>
             </div>
@@ -118,6 +183,15 @@ export default function MessageList({ channelId, onRetry, onLoadMore }: MessageL
       })}
 
       <div ref={bottomRef} data-testid="scroll-anchor" />
+
+      {activePopover && (
+        <AvatarPopover
+          displayName={activePopover.displayName}
+          isOpen={true}
+          onClose={handlePopoverClose}
+          anchorRef={activePopover.anchorRef}
+        />
+      )}
     </div>
   );
 }

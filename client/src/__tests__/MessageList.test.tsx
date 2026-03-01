@@ -1,7 +1,9 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import MessageList from '../components/MessageList';
 import { useMessageStore } from '../store/messageStore';
+import { formatAbsoluteTimestamp } from '../utils/formatTimestamp';
 
 describe('MessageList', () => {
   beforeEach(() => {
@@ -203,6 +205,216 @@ describe('MessageList', () => {
       fireEvent.scroll(logEl, { target: { scrollTop: 0 } });
 
       expect(onLoadMore).not.toHaveBeenCalled();
+    });
+  });
+
+  // Behavior 7: relative timestamp
+  test('displays relative timestamp next to sender name', () => {
+    const createdAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    useMessageStore.setState({
+      messages: {
+        c1: [{ id: 'm1', channelId: 'c1', content: 'Hello', createdAt, author: { id: 'u1', displayName: 'Alice' } }],
+      },
+      sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+    });
+
+    render(<MessageList channelId="c1" />);
+
+    const timestamps = screen.getAllByText(/min ago/);
+    expect(timestamps.length).toBeGreaterThan(0);
+    expect(timestamps[0].textContent).not.toContain(':');
+  });
+
+  // Behavior 8: timestamp styled per design spec
+  test('timestamp span has correct design token styles', () => {
+    const createdAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    useMessageStore.setState({
+      messages: {
+        c1: [{ id: 'm1', channelId: 'c1', content: 'Hello', createdAt, author: { id: 'u1', displayName: 'Alice' } }],
+      },
+      sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+    });
+
+    render(<MessageList channelId="c1" />);
+
+    const el = document.querySelector('[data-testid="message-timestamp"]') as HTMLElement;
+    expect(el).not.toBeNull();
+    expect(el.style.fontSize).toBe('var(--text-xs)');
+    expect(el.style.color).toBe('var(--color-neutral-400)');
+    expect(el.style.marginLeft).toBe('var(--space-2)');
+  });
+
+  // Behavior 9: auto-refresh
+  describe('timestamps auto-refresh', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('timestamps re-render after 60 seconds', () => {
+      const createdAt = new Date(Date.now()).toISOString();
+      useMessageStore.setState({
+        messages: {
+          c1: [{ id: 'm1', channelId: 'c1', content: 'Hello', createdAt, author: { id: 'u1', displayName: 'Alice' } }],
+        },
+        sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+      });
+
+      render(<MessageList channelId="c1" />);
+      expect(screen.getByTestId('message-timestamp').textContent).toBe('just now');
+
+      act(() => { vi.advanceTimersByTime(61_000); });
+      expect(screen.getByTestId('message-timestamp').textContent).toBe('1 min ago');
+    });
+  });
+
+  // Behavior 10: collapsed messages have no timestamp
+  test('collapsed messages do not render a timestamp beside the name', () => {
+    const base = Date.now();
+    useMessageStore.setState({
+      messages: {
+        c1: [
+          { id: 'm1', channelId: 'c1', content: 'First', createdAt: new Date(base).toISOString(), author: { id: 'u1', displayName: 'Alice' } },
+          { id: 'm2', channelId: 'c1', content: 'Second', createdAt: new Date(base + 60 * 1000).toISOString(), author: { id: 'u1', displayName: 'Alice' } },
+        ],
+      },
+      sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+    });
+
+    render(<MessageList channelId="c1" />);
+    const timestamps = document.querySelectorAll('[data-testid="message-timestamp"]');
+    expect(timestamps.length).toBe(1);
+  });
+
+  // Behavior 11: collapsed message body has title tooltip
+  test('collapsed message body has a title attribute with the full absolute timestamp', () => {
+    const base = Date.now();
+    const collapsedAt = new Date(base + 60 * 1000).toISOString();
+    useMessageStore.setState({
+      messages: {
+        c1: [
+          { id: 'm1', channelId: 'c1', content: 'First', createdAt: new Date(base).toISOString(), author: { id: 'u1', displayName: 'Alice' } },
+          { id: 'm2', channelId: 'c1', content: 'Collapsed msg', createdAt: collapsedAt, author: { id: 'u1', displayName: 'Alice' } },
+        ],
+      },
+      sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+    });
+
+    render(<MessageList channelId="c1" />);
+    const collapsedBody = screen.getByText('Collapsed msg');
+    expect(collapsedBody.getAttribute('title')).toBe(formatAbsoluteTimestamp(collapsedAt));
+
+    const firstBody = screen.getByText('First');
+    expect(firstBody.getAttribute('title')).toBeFalsy();
+  });
+
+  // Slice 5: Avatar Popover integration
+  describe('avatar popover', () => {
+    // Behavior 7: clicking avatar opens popover
+    test('clicking a non-collapsed message avatar opens the popover with the correct author', async () => {
+      render(<MessageList channelId="c1" />);
+      const avatarButton = screen.getByRole('button', { name: /alice/i });
+      await userEvent.click(avatarButton);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
+    });
+
+    // Behavior 8: clicking same avatar again closes popover
+    test('clicking the same avatar again closes the popover', async () => {
+      render(<MessageList channelId="c1" />);
+      const avatarButton = screen.getByRole('button', { name: /alice/i });
+      await userEvent.click(avatarButton);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await userEvent.click(avatarButton);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    // Behavior 9: opening second popover closes first
+    test('opening a second avatar popover closes the first one', async () => {
+      useMessageStore.setState({
+        messages: {
+          c1: [
+            { id: 'm1', channelId: 'c1', content: 'Alice msg', createdAt: '2024-01-01T00:00:00.000Z', author: { id: 'u1', displayName: 'Alice' } },
+            { id: 'm2', channelId: 'c1', content: 'Bob msg', createdAt: '2024-01-01T01:00:00.000Z', author: { id: 'u2', displayName: 'Bob' } },
+          ],
+        },
+        sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+      });
+
+      render(<MessageList channelId="c1" />);
+      const aliceBtn = screen.getByRole('button', { name: /alice/i });
+      const bobBtn = screen.getByRole('button', { name: /bob/i });
+
+      await userEvent.click(aliceBtn);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      await userEvent.click(bobBtn);
+      expect(screen.queryAllByRole('dialog')).toHaveLength(1);
+      expect(screen.getByTestId('popover-display-name').textContent).toBe('Bob');
+    });
+
+    // Behavior 10: Escape closes popover in MessageList
+    test('pressing Escape closes the avatar popover in MessageList', async () => {
+      render(<MessageList channelId="c1" />);
+      const avatarButton = screen.getByRole('button', { name: /alice/i });
+      await userEvent.click(avatarButton);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    // Behavior 11: collapsed spacer is not interactive
+    test('collapsed message row spacer is not interactive and does not open a popover', async () => {
+      useMessageStore.setState({
+        messages: {
+          c1: [
+            { id: 'm1', channelId: 'c1', content: 'First', createdAt: '2024-01-01T12:00:00.000Z', author: { id: 'u1', displayName: 'Alice' } },
+            { id: 'm2', channelId: 'c1', content: 'Second', createdAt: '2024-01-01T12:02:00.000Z', author: { id: 'u1', displayName: 'Alice' } },
+          ],
+        },
+        sendError: null, cursors: {}, hasMore: {}, historyLoading: {}, historyError: {},
+      });
+
+      render(<MessageList channelId="c1" />);
+
+      // Only 1 avatar button — the collapsed row has a spacer div, not a button
+      const avatarButtons = screen.getAllByRole('button', { name: /avatar/i });
+      expect(avatarButtons).toHaveLength(1);
+
+      // Clicking the spacer div does not open a popover
+      const spacer = screen.getByTestId('collapsed-spacer');
+      await userEvent.click(spacer);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    // Behavior 12: keyboard — Enter opens popover
+    test('avatar button opens popover on Enter key press', async () => {
+      const user = userEvent.setup();
+      render(<MessageList channelId="c1" />);
+      const avatarButton = screen.getByRole('button', { name: /alice/i });
+      avatarButton.focus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    // Behavior 13: focus returns to avatar button on Escape
+    test('focus returns to the avatar button when Escape closes the popover', async () => {
+      const user = userEvent.setup();
+      render(<MessageList channelId="c1" />);
+      const avatarButton = screen.getByRole('button', { name: /alice/i });
+      avatarButton.focus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(document.activeElement).toBe(avatarButton);
+    });
+
+    // Moderate risk: unmounting with open popover does not throw
+    test('unmounting MessageList with an open popover does not throw', async () => {
+      const { unmount } = render(<MessageList channelId="c1" />);
+      const avatarButton = screen.getByRole('button', { name: /alice/i });
+      await userEvent.click(avatarButton);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(() => unmount()).not.toThrow();
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
   });
 });
