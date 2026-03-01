@@ -24,6 +24,9 @@ export const useSocketStore = create<SocketState>()((set, get) => ({
     socket.on('connect', () => {
       set({ status: 'connected', socket, hasConnected: true });
     });
+    socket.on('disconnect', () => {
+      set((s) => ({ status: 'disconnected', reconnecting: s.hasConnected }));
+    });
   },
   disconnect: () => {
     const { socket } = get();
