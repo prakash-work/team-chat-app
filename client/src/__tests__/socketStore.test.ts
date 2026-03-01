@@ -83,4 +83,13 @@ describe('socketStore', () => {
     expect(useSocketStore.getState().reconnecting).toBe(true);
     expect(useSocketStore.getState().status).toBe('disconnected');
   });
+
+  test('sets reconnecting to false when the socket reconnects', () => {
+    useSocketStore.getState().connect('http://localhost:3001');
+    fakeSocket._emit('connect');
+    fakeSocket._emit('disconnect');
+    fakeSocket._emit('connect');
+    expect(useSocketStore.getState().reconnecting).toBe(false);
+    expect(useSocketStore.getState().status).toBe('connected');
+  });
 });

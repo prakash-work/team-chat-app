@@ -22,7 +22,7 @@ export const useSocketStore = create<SocketState>()((set, get) => ({
     set({ status: 'connecting' });
     const socket = io(url, { withCredentials: true });
     socket.on('connect', () => {
-      set({ status: 'connected', socket, hasConnected: true });
+      set({ status: 'connected', socket, hasConnected: true, reconnecting: false });
     });
     socket.on('disconnect', () => {
       set((s) => ({ status: 'disconnected', reconnecting: s.hasConnected }));
