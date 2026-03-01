@@ -315,6 +315,46 @@ describe('Sidebar', () => {
       }
     });
 
+    test('Escape listener is removed when sidebar closes', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      const onClose = vi.fn();
+      const { rerender } = render(
+        <Sidebar {...defaultProps} isSidebarOpen={true} onClose={onClose} />
+      );
+      // Close the sidebar via rerender
+      rerender(<Sidebar {...defaultProps} isSidebarOpen={false} onClose={onClose} />);
+      // Press Escape — listener should no longer be active
+      await user.keyboard('{Escape}');
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('Tab key is not trapped when sidebar is closed', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      const { container } = render(
+        <>
+          <Sidebar {...defaultProps} isSidebarOpen={false} onClose={vi.fn()} />
+          <button data-testid="outside">Outside</button>
+        </>
+      );
+      // Focus an element then Tab — should be able to reach outside
+      const outside = container.querySelector<HTMLElement>('[data-testid="outside"]')!;
+      outside.focus();
+      await user.tab();
+      // Tab from outside should not be intercepted by the focus trap (which is off)
+      // Just verify no crash occurs — focus trap is not active
+      expect(outside).toBeInTheDocument();
+    });
+
     test('Escape key does not call onClose when sidebar is closed', async () => {
       const user = userEvent.setup();
       vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({

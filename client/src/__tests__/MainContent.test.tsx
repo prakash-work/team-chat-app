@@ -69,6 +69,21 @@ describe('MainContent', () => {
     vi.mocked(getChannelMessages).mockResolvedValue({ messages: [], hasMore: false, nextCursor: null });
   });
 
+  test('renders without crash when onMenuClick prop is not provided', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    render(<MainContent activeChannel={mockChannel} />);
+    // Hamburger button renders; clicking it without onMenuClick should not throw
+    const hamburger = screen.getByRole('button', { name: /open sidebar/i });
+    expect(hamburger).toBeInTheDocument();
+    // Should not throw
+    await user.click(hamburger);
+  });
+
   test('renders hamburger button when not at desktop width', () => {
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
       matches: false,

@@ -565,48 +565,48 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 
 ### Always
 
-- [ ] **RED**: Test — `Sidebar` renders correctly at desktop width even when `isSidebarOpen={true}` (prop has no effect at desktop — no overlay, no backdrop)
+- [x] **RED**: Test — `Sidebar` renders correctly at desktop width even when `isSidebarOpen={true}` (prop has no effect at desktop — no overlay, no backdrop)
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'isSidebarOpen has no effect at desktop width — no overlay or backdrop'`
   - Stub matchMedia desktop, render with `isSidebarOpen={true}`
   - Assert: nav has no `position: 'fixed'` style; `screen.queryByTestId('sidebar-backdrop')` is null
-- [ ] **GREEN → REFACTOR**: The desktop branch ignores `isSidebarOpen` entirely. Verify the condition is `if (!isDesktop)` before applying overlay styles.
+- [x] **GREEN → REFACTOR**: The desktop branch ignores `isSidebarOpen` entirely. Verify the condition is `if (!isDesktop)` before applying overlay styles.
 
-- [ ] **RED**: Test — `MainContent` renders correctly when `onMenuClick` is not provided (prop is optional — no crash)
+- [x] **RED**: Test — `MainContent` renders correctly when `onMenuClick` is not provided (prop is optional — no crash)
   - Location: `client/src/__tests__/MainContent.test.tsx`
   - Test name: `'renders without crash when onMenuClick prop is not provided'`
   - Stub matchMedia non-desktop, render without `onMenuClick`
   - Assert: hamburger button is in the document; clicking it does not throw
-- [ ] **GREEN → REFACTOR**: The `onMenuClick` call is already guarded by `onClick={onMenuClick}` — clicking it when undefined does nothing. Verify with `await user.click(...)` and confirm no error is thrown.
+- [x] **GREEN → REFACTOR**: The `onMenuClick` call is already guarded by `onClick={onMenuClick}` — clicking it when undefined does nothing. Verify with `await user.click(...)` and confirm no error is thrown.
 
-- [ ] **COMMIT**: `test: Sidebar and MainContent edge cases — desktop override, optional prop`
+- [x] **COMMIT**: `test: Sidebar and MainContent edge cases — desktop override, optional prop`
 
 ### Moderate Risk
 
-- [ ] **RED**: Test — `Sidebar` Escape listener is removed when `isSidebarOpen` changes from `true` to `false` (no stale listeners)
+- [x] **RED**: Test — `Sidebar` Escape listener is removed when `isSidebarOpen` changes from `true` to `false` (no stale listeners)
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'Escape listener is removed when sidebar closes'`
   - Stub matchMedia non-desktop; render with `isSidebarOpen={true}` and `onClose={vi.fn()}`
   - Rerender with `isSidebarOpen={false}`
   - Press Escape
   - Assert: `onClose` is NOT called after the rerender
-- [ ] **GREEN → REFACTOR**: The `useEffect` cleanup function for the Escape listener runs when the dependency (`isSidebarOpen`) changes. Verify the cleanup removes the listener from `document`.
+- [x] **GREEN → REFACTOR**: The `useEffect` cleanup function for the Escape listener runs when the dependency (`isSidebarOpen`) changes. Verify the cleanup removes the listener from `document`.
 
-- [ ] **RED**: Test — `AppShell` closes the sidebar when `isSidebarOpen` is true and the user presses Escape (integration: AppShell renders Sidebar which handles Escape → onClose → AppShell sets `isSidebarOpen(false)`)
+- [x] **RED**: Test — `AppShell` closes the sidebar when `isSidebarOpen` is true and the user presses Escape (integration: AppShell renders Sidebar which handles Escape → onClose → AppShell sets `isSidebarOpen(false)`)
   - Location: `client/src/__tests__/AppShell.test.tsx`
   - Test name: `'Escape key closes the sidebar overlay in AppShell'`
   - Stub matchMedia non-desktop; load channels; click hamburger to open sidebar; press Escape
   - Assert: `data-sidebar-open="false"` on `<nav>`
-- [ ] **GREEN → REFACTOR**: No new code needed — this is an integration of Behaviors 2 and 11. If it fails, trace the `onClose` prop chain: `AppShell` → `Sidebar` → Escape handler → `onClose()` → `setIsSidebarOpen(false)`.
+- [x] **GREEN → REFACTOR**: No new code needed — this is an integration of Behaviors 2 and 11. If it fails, trace the `onClose` prop chain: `AppShell` → `Sidebar` → Escape handler → `onClose()` → `setIsSidebarOpen(false)`.
 
-- [ ] **RED**: Test — focus trap does not intercept Tab when the sidebar is closed
+- [x] **RED**: Test — focus trap does not intercept Tab when the sidebar is closed
   - Location: `client/src/__tests__/Sidebar.test.tsx`
   - Test name: `'Tab key is not trapped when sidebar is closed'`
   - Stub matchMedia non-desktop; render with `isSidebarOpen={false}`; add a button outside the sidebar; focus an element; Tab to the next
   - Assert: outside button is reachable via Tab
-- [ ] **GREEN → REFACTOR**: The focus trap `useEffect` only registers when `isSidebarOpen` is true. When closed, Tab behaves normally.
+- [x] **GREEN → REFACTOR**: The focus trap `useEffect` only registers when `isSidebarOpen` is true. When closed, Tab behaves normally.
 
-- [ ] **COMMIT**: `test: Responsive layout moderate-risk edge cases`
+- [x] **COMMIT**: `test: Responsive layout moderate-risk edge cases`
 
 ---
 

@@ -374,6 +374,32 @@ describe('AppShell', () => {
       expect(screen.getByRole('navigation')).toHaveAttribute('data-sidebar-open', 'false');
     });
 
+    test('Escape key closes the sidebar overlay in AppShell', async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      vi.mocked(channelApi.getTeamChannels).mockResolvedValue({ channels: mockChannels });
+
+      render(
+        <MemoryRouter>
+          <AppShell teamId="t1" teamName="My Team" />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => expect(screen.getByRole('navigation')).toBeInTheDocument());
+
+      // Open sidebar
+      await user.click(screen.getByRole('button', { name: /open sidebar/i }));
+      expect(screen.getByRole('navigation')).toHaveAttribute('data-sidebar-open', 'true');
+
+      // Press Escape to close
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('navigation')).toHaveAttribute('data-sidebar-open', 'false');
+    });
+
     test('Sidebar receives isSidebarOpen prop defaulting to false', async () => {
       vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
         matches: query.includes('1024'),
