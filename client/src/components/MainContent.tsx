@@ -10,6 +10,7 @@ import { useChannelStore } from '../store/channelStore';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
 import TypingIndicator from './TypingIndicator';
+import ReconnectionBanner from './ReconnectionBanner';
 
 interface MainContentProps {
   activeChannel: ChannelResponse | null;
@@ -151,6 +152,7 @@ export default function MainContent({ activeChannel, onMenuClick }: MainContentP
         overflow: 'hidden',
       }}
     >
+      <ReconnectionBanner />
       <div
         style={{
           height: '56px',

@@ -54,7 +54,7 @@ describe('MainContent', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })));
-    useSocketStore.setState({ socket: null, status: 'disconnected' });
+    useSocketStore.setState({ socket: null, status: 'disconnected', reconnecting: false, hasConnected: false });
     useMessageStore.setState({
       messages: {},
       sendError: null,
@@ -323,6 +323,12 @@ describe('MainContent', () => {
       await waitFor(() => expect(useMessageStore.getState().historyError['c1']).toBe('Network error'));
       expect(useMessageStore.getState().historyLoading['c1']).toBe(false);
     });
+  });
+
+  test('shows the reconnection banner at the top of main content when socket disconnects after a prior connection', () => {
+    useSocketStore.setState({ status: 'disconnected', reconnecting: true, hasConnected: true, socket: null });
+    render(<MainContent activeChannel={mockChannel} />);
+    expect(screen.getByText('Connection lost. Reconnecting...')).toBeInTheDocument();
   });
 
   describe('typing indicator socket events', () => {
