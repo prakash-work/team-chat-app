@@ -738,4 +738,4 @@ The send button is additionally disabled (with 50% opacity) when the connection 
 
 ---
 
-[ ] Reviewed
+[x] Reviewed
