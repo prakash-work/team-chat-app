@@ -81,6 +81,7 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
 
   function handleChannelSelect(channelId: string) {
     setActiveChannelId(channelId);
+    setIsSidebarOpen(false);
     markChannelRead(channelId);
     useChannelStore.getState().clearUnread(channelId);
   }

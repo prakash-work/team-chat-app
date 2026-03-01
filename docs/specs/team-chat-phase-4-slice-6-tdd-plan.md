@@ -146,7 +146,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the user clicks a channel in the sidebar
 **Then** `handleChannelSelect` is called AND `isSidebarOpen` is set back to `false`
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/AppShell.test.tsx`
   - Test name: `'selecting a channel in the overlay sidebar closes the sidebar'`
   - Stub `matchMedia` to `{ matches: false, ... }` (non-desktop)
@@ -155,15 +155,15 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
   - Click a channel option in the sidebar
   - Assert `data-sidebar-open="false"` on `<nav>`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: In `AppShell.tsx`, update `handleChannelSelect` to also call `setIsSidebarOpen(false)`. The `Sidebar`'s channel `onClick` already calls `onChannelSelect` — the sidebar close therefore happens inside `AppShell`'s handler.
+- [x] **GREEN**: In `AppShell.tsx`, update `handleChannelSelect` to also call `setIsSidebarOpen(false)`. The `Sidebar`'s channel `onClick` already calls `onChannelSelect` — the sidebar close therefore happens inside `AppShell`'s handler.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: Verify the existing channel-switching tests in `AppShell.test.tsx` still pass — the additional `setIsSidebarOpen(false)` must not break them.
+- [x] **REFACTOR**: Verify the existing channel-switching tests in `AppShell.test.tsx` still pass — the additional `setIsSidebarOpen(false)` must not break them.
 
-- [ ] **COMMIT**: `feat: channel selection closes the sidebar overlay`
+- [x] **COMMIT**: `feat: channel selection closes the sidebar overlay`
 
 ---
 
