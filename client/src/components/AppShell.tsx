@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { getTeamChannels, type ChannelResponse } from '../api/channel';
+import { getTeamChannels, markChannelRead, type ChannelResponse } from '../api/channel';
 import { useSocketStore } from '../store/socketStore';
+import { useChannelStore } from '../store/channelStore';
 import Sidebar from './Sidebar';
 import MainContent from './MainContent';
+import CreateChannelModal from './CreateChannelModal';
 
 interface AppShellProps {
   teamId: string;
@@ -10,14 +12,22 @@ interface AppShellProps {
 }
 
 export default function AppShell({ teamId, teamName }: AppShellProps) {
-  const [channels, setChannels] = useState<ChannelResponse[]>([]);
+  const channels = useChannelStore((s) => s.channels);
+  const unreadCounts = useChannelStore((s) => s.unreadCounts);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const prevChannelIdRef = useRef<string | null>(null);
+  const status = useSocketStore((s) => s.status);
 
   useEffect(() => {
     getTeamChannels(teamId).then(({ channels: loaded }) => {
-      setChannels(loaded);
+      useChannelStore.getState().setChannels(loaded);
+      const counts: Record<string, number> = Object.fromEntries(
+        loaded.map((c) => [c.id, c.unreadCount ?? 0])
+      );
+      useChannelStore.getState().setUnreadCounts(counts);
       const defaultChannel = loaded.find((c) => c.isDefault) ?? loaded[0] ?? null;
       setActiveChannelId(defaultChannel?.id ?? null);
       setLoading(false);
@@ -25,7 +35,14 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
   }, [teamId]);
 
   useEffect(() => {
-    if (!activeChannelId) return;
+    if (status !== 'connected') return;
+    const socket = useSocketStore.getState().socket;
+    if (!socket) return;
+    socket.emit('team:join', { teamId });
+  }, [teamId, status]);
+
+  useEffect(() => {
+    if (!activeChannelId || status !== 'connected') return;
     const socket = useSocketStore.getState().socket;
     if (!socket) return;
     if (prevChannelIdRef.current && prevChannelIdRef.current !== activeChannelId) {
@@ -33,7 +50,45 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
     }
     socket.emit('channel:join', { channelId: activeChannelId });
     prevChannelIdRef.current = activeChannelId;
-  }, [activeChannelId]);
+  }, [activeChannelId, status]);
+
+  useEffect(() => {
+    const socket = useSocketStore.getState().socket;
+    if (!socket) return;
+    const handler = (channel: ChannelResponse) => {
+      useChannelStore.getState().addChannel(channel);
+    };
+    socket.on('channel:created', handler);
+    return () => {
+      socket.off('channel:created', handler);
+    };
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'connected') return;
+    const socket = useSocketStore.getState().socket;
+    if (!socket) return;
+    const msgHandler = (msg: { channelId: string }) => {
+      if (msg.channelId === activeChannelId) {
+        markChannelRead(activeChannelId);
+      }
+    };
+    socket.on('message:new', msgHandler);
+    return () => {
+      socket.off('message:new', msgHandler);
+    };
+  }, [activeChannelId, status]);
+
+  function handleChannelSelect(channelId: string) {
+    setActiveChannelId(channelId);
+    markChannelRead(channelId);
+    useChannelStore.getState().clearUnread(channelId);
+  }
+
+  function handleChannelCreated(channel: ChannelResponse) {
+    useChannelStore.getState().addChannel(channel);
+    setActiveChannelId(channel.id);
+  }
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
 
@@ -47,10 +102,20 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
         teamName={teamName}
         channels={channels}
         activeChannelId={activeChannelId}
-        onChannelSelect={setActiveChannelId}
+        onChannelSelect={handleChannelSelect}
+        onNewChannel={() => setIsCreateModalOpen(true)}
+        unreadCounts={unreadCounts}
+        isSidebarOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
       />
       <MainContent activeChannel={activeChannel} />
       <aside style={{ display: 'none' }} />
+      <CreateChannelModal
+        isOpen={isCreateModalOpen}
+        teamId={teamId}
+        onClose={() => setIsCreateModalOpen(false)}
+        onChannelCreated={handleChannelCreated}
+      />
     </div>
   );
 }
