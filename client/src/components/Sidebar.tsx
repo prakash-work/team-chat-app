@@ -15,11 +15,12 @@ interface SidebarProps {
   unreadCounts: Record<string, number>;
   isSidebarOpen?: boolean;
   onClose?: () => void;
+  isLoading?: boolean;
 }
 
 const FOCUSABLE_SELECTOR = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-export default function Sidebar({ teamName, channels, activeChannelId, onChannelSelect, onNewChannel, unreadCounts = {}, isSidebarOpen = false, onClose }: SidebarProps) {
+export default function Sidebar({ teamName, channels, activeChannelId, onChannelSelect, onNewChannel, unreadCounts = {}, isSidebarOpen = false, onClose, isLoading = false }: SidebarProps) {
   const [isDesktop, setIsDesktop] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -172,6 +173,18 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
         aria-label="Channels"
         style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-2) 0' }}
       >
+        {!isLoading && channels.length === 0 && (
+          <p
+            style={{
+              textAlign: 'center',
+              fontSize: 'var(--text-sm)',
+              color: 'var(--color-neutral-400)',
+              padding: 'var(--space-4)',
+            }}
+          >
+            No channels yet
+          </p>
+        )}
         {channels.map((channel) => {
           const isActive = channel.id === activeChannelId;
           return (
@@ -203,7 +216,7 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
                   justifyContent: 'center',
                   borderRadius: 'var(--radius-full)',
                   background: 'var(--color-primary-500)',
-                  color: '#ffffff',
+                  color: 'var(--color-neutral-0)',
                   fontSize: 'var(--text-xs)',
                   fontWeight: 'var(--font-semibold)',
                   minWidth: '18px',
@@ -235,7 +248,7 @@ export default function Sidebar({ teamName, channels, activeChannelId, onChannel
               height: '32px',
               borderRadius: 'var(--radius-full)',
               background: getAvatarColor(displayName),
-              color: '#ffffff',
+              color: 'var(--color-neutral-0)',
               fontWeight: 'var(--font-semibold)',
               fontSize: 'var(--text-sm)',
               display: 'flex',

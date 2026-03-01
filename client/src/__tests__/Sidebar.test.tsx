@@ -32,6 +32,38 @@ describe('Sidebar', () => {
     useSocketStore.setState({ status: 'connected', socket: null, connect: vi.fn(), disconnect: vi.fn() });
   });
 
+  test('shows "No channels yet" when the channel list is empty and not loading', () => {
+    render(
+      <Sidebar
+        teamName="My Team"
+        channels={[]}
+        activeChannelId={null}
+        onChannelSelect={() => {}}
+        onNewChannel={() => {}}
+        unreadCounts={{}}
+        isLoading={false}
+      />
+    );
+    expect(screen.getByText('No channels yet')).toBeInTheDocument();
+  });
+
+  test('no-channels-yet text has correct design token styles', () => {
+    render(
+      <Sidebar
+        teamName="My Team"
+        channels={[]}
+        activeChannelId={null}
+        onChannelSelect={() => {}}
+        onNewChannel={() => {}}
+        unreadCounts={{}}
+        isLoading={false}
+      />
+    );
+    const el = screen.getByText('No channels yet') as HTMLElement;
+    expect(el.style.fontSize).toBe('var(--text-sm)');
+    expect(el.style.color).toBe('var(--color-neutral-400)');
+  });
+
   test('displays the team name', () => {
     render(
       <Sidebar
