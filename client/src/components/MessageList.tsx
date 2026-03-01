@@ -6,6 +6,7 @@ import AvatarPopover from './AvatarPopover';
 
 interface MessageListProps {
   channelId: string;
+  channelName?: string;
   onRetry?: () => void;
   onLoadMore?: () => void;
 }
@@ -22,7 +23,7 @@ function isCollapsed(msg: Message, prev: Message | undefined): boolean {
   return new Date(msg.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000;
 }
 
-export default function MessageList({ channelId, onRetry, onLoadMore }: MessageListProps) {
+export default function MessageList({ channelId, channelName = '', onRetry, onLoadMore }: MessageListProps) {
   const messages = useMessageStore((s) => s.messages[channelId]) ?? [];
   const isLoadingHistory = useMessageStore((s) => s.historyLoading[channelId] ?? false);
   const error = useMessageStore((s) => s.historyError[channelId] ?? null);
@@ -181,6 +182,38 @@ export default function MessageList({ channelId, onRetry, onLoadMore }: MessageL
           </div>
         );
       })}
+
+      {messages.length === 0 && !isLoadingHistory && (
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 'var(--space-2)',
+            padding: 'var(--space-8)',
+          }}
+        >
+          <p
+            style={{
+              fontSize: 'var(--text-md)',
+              fontWeight: 'var(--font-medium)',
+              color: 'var(--color-neutral-500)',
+            }}
+          >
+            {`This is the beginning of #${channelName}`}
+          </p>
+          <p
+            style={{
+              fontSize: 'var(--text-sm)',
+              color: 'var(--color-neutral-400)',
+            }}
+          >
+            Send the first message
+          </p>
+        </div>
+      )}
 
       <div ref={bottomRef} data-testid="scroll-anchor" />
 

@@ -22,6 +22,37 @@ describe('MessageList', () => {
     });
   });
 
+  test('shows the channel empty state when there are no messages and not loading', () => {
+    useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: false }, historyError: {}, hasMore: {}, cursors: {} });
+    render(<MessageList channelId="c1" channelName="general" />);
+    expect(screen.getByText('This is the beginning of #general')).toBeInTheDocument();
+    expect(screen.getByText('Send the first message')).toBeInTheDocument();
+  });
+
+  test('empty state heading and prompt have the correct design token styles', () => {
+    useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: false }, historyError: {}, hasMore: {}, cursors: {} });
+    render(<MessageList channelId="c1" channelName="general" />);
+    const heading = screen.getByText('This is the beginning of #general') as HTMLElement;
+    expect(heading.style.fontSize).toBe('var(--text-md)');
+    expect(heading.style.fontWeight).toBe('var(--font-medium)');
+    expect(heading.style.color).toBe('var(--color-neutral-500)');
+    const prompt = screen.getByText('Send the first message') as HTMLElement;
+    expect(prompt.style.fontSize).toBe('var(--text-sm)');
+    expect(prompt.style.color).toBe('var(--color-neutral-400)');
+  });
+
+  test('does not show empty state when messages exist', () => {
+    // beforeEach already sets 2 messages for c1
+    render(<MessageList channelId="c1" channelName="general" />);
+    expect(screen.queryByText(/This is the beginning of/)).toBeNull();
+  });
+
+  test('does not show empty state while history is loading', () => {
+    useMessageStore.setState({ messages: { c1: [] }, historyLoading: { c1: true }, historyError: {}, hasMore: {}, cursors: {} });
+    render(<MessageList channelId="c1" channelName="general" />);
+    expect(screen.queryByText(/This is the beginning of/)).toBeNull();
+  });
+
   test('renders messages for the given channelId from messageStore', () => {
     render(<MessageList channelId="c1" />);
     expect(screen.getByText('Hello world')).toBeInTheDocument();
