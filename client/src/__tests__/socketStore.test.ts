@@ -69,4 +69,10 @@ describe('socketStore', () => {
     expect(state.reconnecting).toBe(false);
     expect(state.hasConnected).toBe(false);
   });
+
+  test('sets hasConnected to true when the connect event fires', () => {
+    useSocketStore.getState().connect('http://localhost:3001');
+    fakeSocket._emit('connect');
+    expect(useSocketStore.getState().hasConnected).toBe(true);
+  });
 });
