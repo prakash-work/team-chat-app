@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import MainContent from '../components/MainContent';
 import { useSocketStore } from '../store/socketStore';
 import { useMessageStore } from '../store/messageStore';
@@ -86,6 +87,19 @@ describe('MainContent', () => {
     })));
     render(<MainContent activeChannel={mockChannel} onMenuClick={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /open sidebar/i })).toBeNull();
+  });
+
+  test('clicking hamburger button calls onMenuClick', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((_query: string) => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    const onMenuClick = vi.fn();
+    render(<MainContent activeChannel={mockChannel} onMenuClick={onMenuClick} />);
+    await user.click(screen.getByRole('button', { name: /open sidebar/i }));
+    expect(onMenuClick).toHaveBeenCalledOnce();
   });
 
   test('displays the active channel name in the header', () => {

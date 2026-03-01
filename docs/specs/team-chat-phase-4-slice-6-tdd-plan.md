@@ -213,7 +213,7 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 **When** the user clicks the hamburger button
 **Then** `onMenuClick` is called once
 
-- [ ] **RED**: Write a failing test
+- [x] **RED**: Write a failing test
   - Location: `client/src/__tests__/MainContent.test.tsx`
   - Test name: `'clicking hamburger button calls onMenuClick'`
   - Stub `matchMedia` to non-desktop
@@ -222,15 +222,15 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
   - `await user.click(screen.getByRole('button', { name: /open sidebar/i }))`
   - Expected: `expect(onMenuClick).toHaveBeenCalledOnce()`
 
-- [ ] **RUN**: Confirm test FAILS
+- [x] **RUN**: Confirm test FAILS
 
-- [ ] **GREEN**: The `onClick={onMenuClick}` on the hamburger button wired in Behavior 4 handles this. If the test fails, verify the `onClick` prop is set on the button, not on a wrapper div.
+- [x] **GREEN**: The `onClick={onMenuClick}` on the hamburger button wired in Behavior 4 handles this. If the test fails, verify the `onClick` prop is set on the button, not on a wrapper div.
 
-- [ ] **RUN**: Confirm test PASSES
+- [x] **RUN**: Confirm test PASSES
 
-- [ ] **REFACTOR**: None.
+- [x] **REFACTOR**: None.
 
-- [ ] **COMMIT**: `test: hamburger button calls onMenuClick on click`
+- [x] **COMMIT**: `test: hamburger button calls onMenuClick on click`
 
 ---
 
