@@ -46,6 +46,7 @@ export default function AvatarPopover({ displayName, isOpen, onClose, anchorRef:
     <div
       ref={dialogRef}
       role="dialog"
+      aria-label={displayName}
       style={{
         background: 'var(--color-surface-raised)',
         borderRadius: 'var(--radius-lg)',

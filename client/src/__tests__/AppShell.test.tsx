@@ -53,6 +53,7 @@ describe('AppShell', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })));
+    vi.mocked(channelApi.markChannelRead).mockResolvedValue(undefined);
     useSocketStore.setState({ socket: null, status: 'disconnected' });
     useChannelStore.setState({ channels: [], isLoading: false, error: null, unreadCounts: {} });
   });

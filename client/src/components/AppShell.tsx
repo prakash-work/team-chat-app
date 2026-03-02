@@ -72,7 +72,10 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
     if (!socket) return;
     const msgHandler = (msg: { channelId: string }) => {
       if (msg.channelId === activeChannelId) {
-        markChannelRead(activeChannelId);
+        // Fire-and-forget: silent failure is acceptable here — badge stays at 0 locally
+        markChannelRead(activeChannelId).catch((err) =>
+          console.warn('[AppShell] markChannelRead failed on message:new', err)
+        );
       }
     };
     socket.on('message:new', msgHandler);
@@ -84,7 +87,10 @@ export default function AppShell({ teamId, teamName }: AppShellProps) {
   function handleChannelSelect(channelId: string) {
     setActiveChannelId(channelId);
     setIsSidebarOpen(false);
-    markChannelRead(channelId);
+    // Fire-and-forget: silent failure is acceptable here — badge stays at 0 locally
+    markChannelRead(channelId).catch((err) =>
+      console.warn('[AppShell] markChannelRead failed on channel select', err)
+    );
     useChannelStore.getState().clearUnread(channelId);
   }
 
