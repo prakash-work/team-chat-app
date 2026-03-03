@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../prisma.js';
 import type { RegisterInput, LoginInput } from './auth.validation.js';
 import { ConflictError, AuthenticationError } from '../lib/errors.js';
+import { preValidateInviteCode, validateAndConsumeInviteCode } from '../team/team.service.js';
 
 export { ConflictError, AuthenticationError };
 
@@ -90,6 +91,12 @@ export async function refreshSession(refreshTokenString: string) {
 }
 
 export async function register(input: RegisterInput) {
+  const trimmedCode = input.inviteCode?.trim();
+
+  if (trimmedCode) {
+    await preValidateInviteCode(trimmedCode);
+  }
+
   const hashedPassword = await bcrypt.hash(input.password, 10);
 
   try {
@@ -106,7 +113,21 @@ export async function register(input: RegisterInput) {
     const expiresAt = new Date(refreshPayload.exp! * 1000);
     await storeRefreshToken(tokens.refreshToken, user.id, expiresAt);
 
-    return { user: excludePassword(user), ...tokens };
+    let team: Awaited<ReturnType<typeof validateAndConsumeInviteCode>>['team'] | undefined;
+    let defaultChannel: Awaited<ReturnType<typeof validateAndConsumeInviteCode>>['defaultChannel'] | undefined;
+
+    if (trimmedCode) {
+      const teamResult = await validateAndConsumeInviteCode(trimmedCode, user.id);
+      team = teamResult.team;
+      defaultChannel = teamResult.defaultChannel ?? undefined;
+    }
+
+    return {
+      user: excludePassword(user),
+      ...tokens,
+      ...(team ? { team } : {}),
+      ...(defaultChannel ? { defaultChannel } : {}),
+    };
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

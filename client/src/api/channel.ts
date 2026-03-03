@@ -6,6 +6,7 @@ export interface ChannelResponse {
   description: string | null;
   isDefault: boolean;
   createdAt: string;
+  unreadCount: number;
 }
 
 export interface GetTeamChannelsResponse {
@@ -23,6 +24,10 @@ export interface MessageHistoryResponse {
   messages: MessageItem[];
   hasMore: boolean;
   nextCursor: string | null;
+}
+
+export interface CreateChannelResponse {
+  channel: ChannelResponse & { createdById: string };
 }
 
 export async function getTeamChannels(teamId: string): Promise<GetTeamChannelsResponse> {
@@ -48,6 +53,37 @@ export async function getChannelMessages(
   }
 
   const response = await fetch(url, { credentials: 'include' });
+
+  if (!response.ok) {
+    const body: ApiError = await response.json();
+    throwApiError(body, response.status);
+  }
+
+  return response.json();
+}
+
+export async function markChannelRead(channelId: string): Promise<void> {
+  const response = await fetch(`/api/channels/${channelId}/read`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    const body: ApiError = await response.json();
+    throwApiError(body, response.status);
+  }
+}
+
+export async function createChannel(
+  teamId: string,
+  data: { name: string; description?: string }
+): Promise<CreateChannelResponse> {
+  const response = await fetch(`/api/teams/${teamId}/channels`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
 
   if (!response.ok) {
     const body: ApiError = await response.json();

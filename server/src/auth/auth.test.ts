@@ -434,6 +434,29 @@ describe('Registration Validation', () => {
       expect(result.data.displayName).toBe('Test User');
     }
   });
+
+  test('registerSchema accepts an optional inviteCode string', () => {
+    const withCode = registerSchema.safeParse({
+      email: 'user@example.com',
+      password: 'password123',
+      displayName: 'Test User',
+      inviteCode: 'ABC12345',
+    });
+    expect(withCode.success).toBe(true);
+    if (withCode.success) {
+      expect(withCode.data.inviteCode).toBe('ABC12345');
+    }
+
+    const withoutCode = registerSchema.safeParse({
+      email: 'user@example.com',
+      password: 'password123',
+      displayName: 'Test User',
+    });
+    expect(withoutCode.success).toBe(true);
+    if (withoutCode.success) {
+      expect(withoutCode.data.inviteCode).toBeUndefined();
+    }
+  });
 });
 
 describe('Registration Service', () => {
@@ -658,5 +681,176 @@ describe('verifyAccessToken', () => {
       { expiresIn: '0s' }
     );
     expect(() => verifyAccessToken(expiredToken)).toThrow(AuthenticationError);
+  });
+});
+
+describe('Registration with invite code', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await resetDb();
+    await testPrisma.$disconnect();
+  });
+
+  test('register with valid inviteCode creates TeamMember and returns team and defaultChannel', async () => {
+    const owner = await testPrisma.user.create({
+      data: { email: 'owner-reg@test.com', password: 'hashed', displayName: 'Owner' },
+    });
+    const team = await testPrisma.team.create({
+      data: { name: 'Reg Team', ownerId: owner.id },
+    });
+    await testPrisma.channel.create({
+      data: { teamId: team.id, name: 'general', isDefault: true },
+    });
+    const inviteCode = await testPrisma.inviteCode.create({
+      data: {
+        teamId: team.id,
+        code: 'REGCODE1',
+        createdById: owner.id,
+      },
+    });
+
+    const result = await register({
+      email: 'joiner@test.com',
+      password: 'Password1!',
+      displayName: 'Joiner',
+      inviteCode: inviteCode.code,
+    });
+
+    expect((result as any).team.id).toBe(team.id);
+    expect((result as any).defaultChannel.isDefault).toBe(true);
+
+    const member = await testPrisma.teamMember.findFirst({
+      where: { userId: result.user.id, teamId: team.id },
+    });
+    expect(member).not.toBeNull();
+    expect(member!.role).toBe('MEMBER');
+
+    const updatedCode = await testPrisma.inviteCode.findUnique({ where: { id: inviteCode.id } });
+    expect(updatedCode!.useCount).toBe(1);
+  });
+
+  test('POST /api/auth/register returns 201 with team and defaultChannel when inviteCode is valid', async () => {
+    const owner = await testPrisma.user.create({
+      data: { email: 'owner-route@test.com', password: 'hashed', displayName: 'Owner' },
+    });
+    const team = await testPrisma.team.create({
+      data: { name: 'Route Team', ownerId: owner.id },
+    });
+    await testPrisma.channel.create({
+      data: { teamId: team.id, name: 'general', isDefault: true },
+    });
+    const inviteCode = await testPrisma.inviteCode.create({
+      data: {
+        teamId: team.id,
+        code: 'ROUTE001',
+        createdById: owner.id,
+      },
+    });
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: 'routejoiner@test.com',
+        password: 'Password1!',
+        displayName: 'Route Joiner',
+        inviteCode: inviteCode.code,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.id).toBeDefined();
+    expect(response.body.team.id).toBe(team.id);
+    expect(response.body.team.name).toBe('Route Team');
+    expect(response.body.defaultChannel.name).toBe('general');
+    expect(response.body.defaultChannel.id).toBeDefined();
+  });
+
+  test('POST /api/auth/register returns 400 and does not create user when inviteCode is invalid', async () => {
+    const owner = await testPrisma.user.create({
+      data: { email: 'owner-invalid@test.com', password: 'hashed', displayName: 'Owner' },
+    });
+    const team = await testPrisma.team.create({
+      data: { name: 'Invalid Code Team', ownerId: owner.id },
+    });
+    const inviteCode = await testPrisma.inviteCode.create({
+      data: {
+        teamId: team.id,
+        code: 'REVOKED2',
+        createdById: owner.id,
+        revokedAt: new Date(),
+      },
+    });
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: 'newuser-invalid@test.com',
+        password: 'Password1!',
+        displayName: 'New User',
+        inviteCode: inviteCode.code,
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toMatch(/invite code is invalid or has expired/i);
+
+    const user = await testPrisma.user.findUnique({ where: { email: 'newuser-invalid@test.com' } });
+    expect(user).toBeNull();
+  });
+
+  test('POST /api/auth/register without inviteCode returns 201 with only user, no team', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: 'noteam@test.com',
+        password: 'Password1!',
+        displayName: 'No Team User',
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.id).toBeDefined();
+    expect(response.body.team).toBeUndefined();
+    expect(response.body.defaultChannel).toBeUndefined();
+
+    const member = await testPrisma.teamMember.findFirst({
+      where: { userId: response.body.user.id },
+    });
+    expect(member).toBeNull();
+  });
+
+  test('treats empty string inviteCode as no invite code — registers normally', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: 'emptycode@test.com',
+        password: 'Password1!',
+        displayName: 'Empty Code User',
+        inviteCode: '',
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.team).toBeUndefined();
+
+    const member = await testPrisma.teamMember.findFirst({
+      where: { userId: response.body.user.id },
+    });
+    expect(member).toBeNull();
+  });
+
+  test('register without inviteCode creates user with no team membership', async () => {
+    const result = await register({
+      email: 'noinvite@test.com',
+      password: 'Password1!',
+      displayName: 'No Invite',
+    });
+
+    expect(result.user.id).toBeDefined();
+    expect((result as any).team).toBeUndefined();
+
+    const member = await testPrisma.teamMember.findFirst({
+      where: { userId: result.user.id },
+    });
+    expect(member).toBeNull();
   });
 });

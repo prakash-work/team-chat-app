@@ -10,6 +10,8 @@ interface SocketData {
   displayName: string;
 }
 
+export const onlineSet = new Map<string, { userId: string; teamId: string }>();
+
 export function initSocketServer(httpServer: http.Server): Server {
   const io = new Server<Record<string, never>, Record<string, never>, Record<string, never>, SocketData>(httpServer, { cors: { origin: false } });
   setIo(io);
@@ -38,6 +40,11 @@ export function initSocketServer(httpServer: http.Server): Server {
   io.on('connection', (socket) => {
     socket.on('team:join', ({ teamId }) => {
       socket.join(`team:${teamId}`);
+      onlineSet.set(socket.id, { userId: socket.data.userId, teamId });
+    });
+
+    socket.on('disconnect', () => {
+      onlineSet.delete(socket.id);
     });
 
     socket.on('channel:join', ({ channelId }) => {

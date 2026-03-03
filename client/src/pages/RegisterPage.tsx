@@ -7,6 +7,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,7 +39,12 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      await registerUser({ email, password, displayName });
+      await registerUser({
+        email,
+        password,
+        displayName,
+        ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
+      });
       navigate('/');
     } catch (err) {
       if (err instanceof Error) {
@@ -170,6 +176,33 @@ export default function RegisterPage() {
               {fieldErrors.displayName}
             </div>
           )}
+        </div>
+
+        <div style={{ marginBottom: 'var(--space-6)' }}>
+          <label htmlFor="inviteCode" style={{
+            display: 'block',
+            fontSize: 'var(--text-sm)',
+            fontWeight: 'var(--font-medium)',
+            color: 'var(--color-neutral-700)',
+            marginBottom: 'var(--space-1)',
+          }}>Invite code <span style={{ fontWeight: 'var(--font-normal)', color: 'var(--color-neutral-500)' }}>(optional)</span></label>
+          <input
+            id="inviteCode"
+            type="text"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            placeholder="Enter invite code (optional)"
+            style={{
+              width: '100%',
+              padding: 'var(--space-2) var(--space-3)',
+              backgroundColor: 'var(--color-neutral-100)',
+              border: '1px solid var(--color-neutral-200)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: 'var(--text-md)',
+              color: 'var(--color-neutral-800)',
+              outline: 'none',
+            }}
+          />
         </div>
 
         <button

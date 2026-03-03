@@ -4,6 +4,7 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8),
   displayName: z.string().min(1),
+  inviteCode: z.string().optional(),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

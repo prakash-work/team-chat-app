@@ -31,7 +31,11 @@ authRouter.post('/register', async (req: Request, res: Response) => {
       maxAge: REFRESH_TOKEN_MAX_AGE,
     });
 
-    res.status(201).json({ user: result.user });
+    res.status(201).json({
+      user: result.user,
+      ...(result.team ? { team: result.team } : {}),
+      ...(result.defaultChannel ? { defaultChannel: result.defaultChannel } : {}),
+    });
   } catch (error) {
     handleError(error, res);
   }

@@ -9,6 +9,8 @@ const testPrisma = new PrismaClient({
 });
 
 export async function resetDb() {
+  await testPrisma.inviteCode.deleteMany();
+  await testPrisma.channelReadState.deleteMany();
   await testPrisma.message.deleteMany();
   await testPrisma.channel.deleteMany();
   await testPrisma.teamMember.deleteMany();

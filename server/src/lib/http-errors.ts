@@ -1,6 +1,6 @@
 import { type Response } from 'express';
 import { ZodError } from 'zod';
-import { ConflictError, AuthenticationError, AuthorizationError } from './errors.js';
+import { ConflictError, AuthenticationError, AuthorizationError, BadRequestError, NotFoundError } from './errors.js';
 
 export function handleError(error: unknown, res: Response) {
   if (error instanceof ZodError) {
@@ -10,6 +10,10 @@ export function handleError(error: unknown, res: Response) {
       fields[field] = issue.message;
     }
     res.status(400).json({ error: { message: 'Validation failed', fields } });
+    return;
+  }
+  if (error instanceof BadRequestError) {
+    res.status(400).json({ error: { message: error.message } });
     return;
   }
   if (error instanceof ConflictError) {
@@ -22,6 +26,10 @@ export function handleError(error: unknown, res: Response) {
   }
   if (error instanceof AuthorizationError) {
     res.status(403).json({ error: { message: error.message } });
+    return;
+  }
+  if (error instanceof NotFoundError) {
+    res.status(404).json({ error: { message: error.message } });
     return;
   }
   console.error(error);

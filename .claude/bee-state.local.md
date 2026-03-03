@@ -1,57 +1,52 @@
+---
+feature: ""
+size: ""
+risk: ""
+discovery: "not done"
+design_brief: ""
+boundaries: ""
+current_phase: "done — shipped"
+phase_spec: "not yet written"
+architecture: "not yet decided"
+tdd_plan: "docs/specs/team-chat-phase-4-slice-7-tdd-plan.md — reviewed, executing"
+current_slice: "Slice 7 — Polish"
+---
+
 # Bee State
 
 ## Feature
-Team chat app with invite codes (Slack-like)
+
 
 ## Triage
-Size: EPIC
-Risk: MODERATE
-
-## Inline Clarification
-- Stack: React + Node.js
-- Messaging: Text messages only at launch
-- Teams: One team, multiple channels
-- Real-time: Socket.IO
-- Auth: JWT with httpOnly cookies
-- Database: PostgreSQL + Prisma
-- Frontend state: Zustand
-- Styling: Tailwind CSS
-
-## Design Brief
-.claude/DESIGN.md — reviewed
+Size: 
+Risk: 
 
 ## Discovery
-docs/specs/team-chat-discovery.md — reviewed
-
-## Boundaries
-.claude/BOUNDARIES.md — saved
+not done
 
 ## Current Phase
-Phase 1: Auth + Team Setup (Walking Skeleton) — executing
+done — shipped
 
 ## Phase Spec
-docs/specs/team-chat-phase-1.md — confirmed by developer
+not yet written
 
 ## Architecture
-Simple (module-per-feature with service functions) → tdd-planner-simple
+not yet decided
 
 ## Current Slice
-Slice 4: App Shell + Channel Sidebar — verified, all slices done
+Slice 7 — Polish
 
 ## TDD Plan
-docs/specs/team-chat-phase-1-slice-4-tdd-plan.md — all steps complete
+docs/specs/team-chat-phase-4-slice-7-tdd-plan.md — reviewed, executing
 
 ## Phase Progress
-Phase 1: all slices verified, ready for review — Auth + Team Setup (Walking Skeleton)
-Phase 2: not started — Real-Time Messaging (Core Value)
-Phase 3: not started — Invite Codes (Team Growth)
-Phase 4: not started — Presence and Polish
+n/a
 
 ## Slice Progress
-Slice 1: done — Registration (verified, 25 tests passing)
-Slice 2: done — Login + Session (verified, 39 server + 13 client tests passing)
-Slice 3: done — Team Creation (55 server + 21 client tests passing)
-Slice 4: done — App Shell + Channel Sidebar (verified, 59 server + 40 client tests passing)
-
-## Browser Verification
-Slice 2: fixed — /login and /register routes wired in App.tsx
+Slice 1: done — Relative Message Timestamps (verified PASS, 157 client tests)
+Slice 2: done — Typing Indicators (verified PASS, 154 server + 182 client tests)
+Slice 3: done — Online Presence (verified PASS, 158 server + 202 client tests)
+Slice 4: done — Unread Message Badges (verified PASS, 172 server + 224 client tests)
+Slice 5: done — Avatar Popover (verified PASS, 172 server + 243 client tests)
+Slice 6: done — Responsive Layout (verified PASS, 172 server + 268 client tests)
+Slice 7: done — Polish (verified PASS, 172 server + 301 client tests)

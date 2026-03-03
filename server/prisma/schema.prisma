@@ -8,16 +8,19 @@ datasource db {
 }
 
 model User {
-  id              String         @id @default(uuid())
-  email           String         @unique
-  password        String
-  displayName     String
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  refreshTokens   RefreshToken[]
-  ownedTeams      Team[]         @relation("OwnedTeams")
-  teamMemberships TeamMember[]
-  messages        Message[]
+  id                   String              @id @default(uuid())
+  email                String              @unique
+  password             String
+  displayName          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  refreshTokens        RefreshToken[]
+  ownedTeams           Team[]              @relation("OwnedTeams")
+  teamMemberships      TeamMember[]
+  messages             Message[]
+  createdChannels      Channel[]           @relation("CreatedChannels")
+  createdInviteCodes   InviteCode[]        @relation("CreatedInviteCodes")
+  channelReadStates    ChannelReadState[]
 }
 
 model RefreshToken {
@@ -36,13 +39,14 @@ enum TeamMemberRole {
 }
 
 model Team {
-  id        String       @id @default(uuid())
-  name      String
-  ownerId   String
-  owner     User         @relation("OwnedTeams", fields: [ownerId], references: [id])
-  members   TeamMember[]
-  channels  Channel[]
-  createdAt DateTime     @default(now())
+  id          String       @id @default(uuid())
+  name        String
+  ownerId     String
+  owner       User         @relation("OwnedTeams", fields: [ownerId], references: [id])
+  members     TeamMember[]
+  channels    Channel[]
+  inviteCodes InviteCode[]
+  createdAt   DateTime     @default(now())
 }
 
 model TeamMember {
@@ -58,14 +62,17 @@ model TeamMember {
 }
 
 model Channel {
-  id          String    @id @default(uuid())
-  name        String
-  description String?
-  teamId      String
-  isDefault   Boolean   @default(false)
-  team        Team      @relation(fields: [teamId], references: [id])
-  createdAt   DateTime  @default(now())
-  messages    Message[]
+  id                String              @id @default(uuid())
+  name              String
+  description       String?
+  teamId            String
+  isDefault         Boolean             @default(false)
+  createdById       String?
+  team              Team                @relation(fields: [teamId], references: [id])
+  createdBy         User?               @relation("CreatedChannels", fields: [createdById], references: [id])
+  createdAt         DateTime            @default(now())
+  messages          Message[]
+  channelReadStates ChannelReadState[]
 }
 
 model Message {
@@ -79,4 +86,30 @@ model Message {
   author    User     @relation(fields: [authorId], references: [id])
 
   @@index([channelId, createdAt])
+}
+
+model ChannelReadState {
+  id         String   @id @default(uuid())
+  userId     String
+  channelId  String
+  lastReadAt DateTime
+  user       User     @relation(fields: [userId], references: [id])
+  channel    Channel  @relation(fields: [channelId], references: [id])
+
+  @@unique([userId, channelId])
+}
+
+model InviteCode {
+  id          String    @id @default(uuid())
+  teamId      String
+  code        String    @unique
+  createdById String
+  maxUses     Int?
+  useCount    Int       @default(0)
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  team      Team @relation(fields: [teamId], references: [id])
+  createdBy User @relation("CreatedInviteCodes", fields: [createdById], references: [id])
 }

@@ -6,7 +6,7 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { testPrisma, resetDb } from '../test-helpers.js';
 import app from '../app.js';
-import { initSocketServer } from './socket.js';
+import { initSocketServer, onlineSet } from './socket.js';
 import { getIo } from '../lib/socket-instance.js';
 
 function makeToken(userId = 'test-user-id') {
@@ -551,6 +551,160 @@ describe('socket middleware', () => {
 
     try {
       expect(capturedDisplayName).toBe('Alice');
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+});
+
+describe('presence tracking', () => {
+  beforeEach(async () => {
+    await resetDb();
+    onlineSet.clear();
+  });
+
+  test('team:join adds { userId, teamId } to the online set', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'presence-join@test.com', password: 'password123', displayName: 'Presence User' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+    const userId = registerRes.body.user.id;
+
+    let capturedSocketId: string | undefined;
+    io.on('connection', (socket) => {
+      capturedSocketId = socket.id;
+    });
+
+    const client = await connectClient(port, accessToken);
+    try {
+      client.emit('team:join', { teamId: 'team-xyz' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(capturedSocketId).toBeDefined();
+      const entry = onlineSet.get(capturedSocketId!);
+      expect(entry).toBeDefined();
+      expect(entry!.userId).toBe(userId);
+      expect(entry!.teamId).toBe('team-xyz');
+    } finally {
+      client.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('disconnect removes the socket entry from the online set', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'presence-disconnect@test.com', password: 'password123', displayName: 'Disconnect User' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    let capturedSocketId: string | undefined;
+    io.on('connection', (socket) => {
+      capturedSocketId = socket.id;
+    });
+
+    const client = await connectClient(port, accessToken);
+    try {
+      client.emit('team:join', { teamId: 'team-disco' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(onlineSet.has(capturedSocketId!)).toBe(true);
+
+      client.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(onlineSet.has(capturedSocketId!)).toBe(false);
+    } finally {
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('disconnecting one socket does not remove other sockets from the online set', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const regA = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'presence-a@test.com', password: 'password123', displayName: 'User A' });
+    const cookiesA: string[] = regA.headers['set-cookie'];
+    const tokenA = cookiesA
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    const regB = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'presence-b@test.com', password: 'password123', displayName: 'User B' });
+    const cookiesB: string[] = regB.headers['set-cookie'];
+    const tokenB = cookiesB
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+
+    const socketIds: string[] = [];
+    io.on('connection', (socket) => {
+      socketIds.push(socket.id);
+    });
+
+    const clientA = await connectClient(port, tokenA);
+    const clientB = await connectClient(port, tokenB);
+
+    try {
+      clientA.emit('team:join', { teamId: 'shared-team' });
+      clientB.emit('team:join', { teamId: 'shared-team' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(socketIds.length).toBe(2);
+      const [socketIdA, socketIdB] = socketIds;
+
+      clientA.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(onlineSet.has(socketIdA)).toBe(false);
+      expect(onlineSet.has(socketIdB)).toBe(true);
+    } finally {
+      clientB.disconnect();
+      await closeServer(httpServer, io);
+    }
+  });
+
+  test('team:join from same socket overwrites previous entry, not duplicates', async () => {
+    const { httpServer, io, port } = await createTestServer();
+
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'presence-overwrite@test.com', password: 'password123', displayName: 'Overwrite User' });
+    const cookies: string[] = registerRes.headers['set-cookie'];
+    const accessToken = cookies
+      .find((c: string) => c.startsWith('accessToken='))!
+      .split(';')[0]
+      .replace('accessToken=', '');
+    const userId = registerRes.body.user.id;
+
+    let capturedSocketId: string | undefined;
+    io.on('connection', (socket) => {
+      capturedSocketId = socket.id;
+    });
+
+    const client = await connectClient(port, accessToken);
+    try {
+      client.emit('team:join', { teamId: 'team-a' });
+      client.emit('team:join', { teamId: 'team-b' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const entriesForUser = [...onlineSet.values()].filter((e) => e.userId === userId);
+      expect(entriesForUser.length).toBe(1);
+      expect(onlineSet.get(capturedSocketId!)?.teamId).toBe('team-b');
     } finally {
       client.disconnect();
       await closeServer(httpServer, io);

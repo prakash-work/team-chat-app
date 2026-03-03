@@ -633,4 +633,4 @@ Build the state wiring in `AppShell` before any visual changes, so downstream be
 
 ---
 
-[ ] Reviewed
+[x] Reviewed

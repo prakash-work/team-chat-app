@@ -21,3 +21,19 @@ export class AuthorizationError extends Error {
     this.name = 'AuthorizationError';
   }
 }
+
+export class BadRequestError extends Error {
+  public statusCode = 400;
+  constructor(message: string) {
+    super(message);
+    this.name = 'BadRequestError';
+  }
+}
+
+export class NotFoundError extends Error {
+  public statusCode = 404;
+  constructor(message: string) {
+    super(message);
+    this.name = 'NotFoundError';
+  }
+}

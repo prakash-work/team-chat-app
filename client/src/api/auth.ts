@@ -4,6 +4,7 @@ interface RegisterData {
   email: string;
   password: string;
   displayName: string;
+  inviteCode?: string;
 }
 
 interface LoginData {
@@ -18,6 +19,8 @@ interface UserResponse {
     displayName: string;
     createdAt: string;
   };
+  team?: { id: string; name: string };
+  defaultChannel?: { id: string; name: string };
 }
 
 export async function registerUser(data: RegisterData): Promise<UserResponse> {

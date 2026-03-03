@@ -159,4 +159,69 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/display name/i)).toBeInTheDocument();
   });
+
+  test('renders an optional invite code input', () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    );
+
+    const inviteCodeInput = screen.getByLabelText(/invite code/i);
+    expect(inviteCodeInput).toBeInTheDocument();
+    expect(inviteCodeInput).toHaveAttribute(
+      'placeholder',
+      expect.stringMatching(/optional/i)
+    );
+  });
+
+  test('passes inviteCode to registerUser when the field is filled', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authApi.registerUser).mockResolvedValue({
+      user: { id: '1', email: 'test@example.com', displayName: 'Test User', createdAt: new Date().toISOString() },
+    });
+
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText(/email/i), 'test@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'password123');
+    await user.type(screen.getByLabelText(/display name/i), 'Test User');
+    await user.type(screen.getByLabelText(/invite code/i), 'TESTCODE');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+
+    await waitFor(() => {
+      expect(authApi.registerUser).toHaveBeenCalledWith(
+        expect.objectContaining({ inviteCode: 'TESTCODE' })
+      );
+    });
+  });
+
+  test('displays invite code error when server rejects registration with 400', async () => {
+    const user = userEvent.setup();
+    const apiError = new Error('Invite code is invalid or has expired') as Error & { status: number };
+    apiError.status = 400;
+    vi.mocked(authApi.registerUser).mockRejectedValue(apiError);
+
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText(/email/i), 'test@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'password123');
+    await user.type(screen.getByLabelText(/display name/i), 'Test User');
+    await user.type(screen.getByLabelText(/invite code/i), 'BADCODE1');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /invite code is invalid or has expired/i
+      );
+    });
+  });
 });

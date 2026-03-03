@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { loginUser } from '../api/auth';
 
 export default function LoginPage() {
@@ -156,6 +156,18 @@ export default function LoginPage() {
         >
           {isSubmitting ? 'Signing in...' : 'Sign in'}
         </button>
+
+        <p style={{
+          textAlign: 'center',
+          marginTop: 'var(--space-4)',
+          fontSize: 'var(--text-sm)',
+          color: 'var(--color-neutral-500)',
+        }}>
+          Don't have an account?{' '}
+          <Link to="/register" style={{ color: 'var(--color-primary-500)', fontWeight: 'var(--font-medium)' }}>
+            Register
+          </Link>
+        </p>
       </form>
     </div>
   );
