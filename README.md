@@ -39,7 +39,7 @@ Built end-to-end using a spec-first TDD workflow with [Claude Code](https://clau
 
 ```bash
 # Clone the repo
-git clone https://github.com/your-username/team-chat-app.git
+git clone https://github.com/prakash-work/team-chat-app.git
 cd team-chat-app
 
 # Install server dependencies
